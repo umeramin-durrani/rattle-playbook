@@ -1,0 +1,46 @@
+---
+title: Contracts Index
+domain: overview
+status: illustrative
+keywords: [rattle, contracts, index, templates]
+---
+# Contracts Index
+> Status: **Illustrative** — template library for learning and spec work, not verified in Rattle. See [honest limits](../start-here/honest-limits.md).
+
+## What this folder contains
+
+Contract templates that express PM-level invariants as Rattle requires/ensures contracts. Each template maps a business rule to a verifiable contract sketch. All are illustrative — none have been compiled or verified in Rattle.
+
+## Template library
+
+| Template | Core invariant | Status |
+|----------|---------------|--------|
+| [api-request-response](api-request-response.md) | Response shape matches schema | Illustrative |
+| [data-pipeline-invariants](data-pipeline-invariants.md) | No silent data loss | Illustrative |
+| [auth-and-sessions](auth-and-sessions.md) | Expired means expired | Illustrative |
+| [rate-limiting](rate-limiting.md) | Limits actually limit | Illustrative |
+| [file-upload](file-upload.md) | Only safe files land | Illustrative |
+| [notifications](notifications.md) | Sent once, right user | Illustrative |
+| [permissions-and-roles] | Access reflects policy | Planned |
+| [payments-and-refunds] | Money moves exactly once | Planned |
+| [booking-no-double-book] | One resource, one booking | Planned |
+| [ai-agent-guardrails] | Agent stays in bounds | Planned |
+| [inventory-and-stock](inventory-and-stock.md) | Stock count never negative | Planned |
+| [webhook-delivery] | Delivery confirmed or queued | Planned |
+
+## How to read a template
+
+1. **The promise** — scenario showing where silent failures hide.
+2. **Acceptance criteria** — numbered rules a QA engineer can check without reading code.
+3. **Contract sketch** — pseudocode in Rattle style. `requires` is the precondition. `ensures` is the postcondition every case, not just the happy path.
+4. **What this proves** — plain English. If it says "every-case", the prover must show it for all inputs. "Examples" means unit tests only.
+5. **Failure story** — realistic incident this contract would have caught.
+6. **Honest limits** — what this contract does not cover.
+
+## Request a template
+
+Open an issue describing the invariant you want to encode. See [CONTRIBUTING](../CONTRIBUTING.md) for guidelines.
+
+## From spec to contract
+
+See [Spec to Contract](../for-pms/spec-to-contract.md) for a walkthrough on turning your PM brief into a Rattle contract template.
