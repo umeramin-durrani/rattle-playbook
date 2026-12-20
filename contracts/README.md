@@ -1,5 +1,8 @@
 ---
 title: Contracts Index
+
+![Anatomy of a contract template](../visuals/contract-anatomy.png)
+
 domain: overview
 status: illustrative
 keywords: [rattle, contracts, index, templates]

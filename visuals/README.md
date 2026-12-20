@@ -21,9 +21,9 @@ Brand colors:
 
 | File | Purpose | Status |
 |------|---------|--------|
-| `three-doors.png` | Hero alternative — choice metaphor | Planned |
-| `contract-anatomy.png` | Diagram: requires / ensures / invariant | Planned |
-| `seal.png` | Playbook verification badge | Planned |
+| `three-doors.png` | Hero alternative — choice metaphor | Live |
+| `contract-anatomy.png` | Diagram: requires / ensures / invariant | Live |
+| `seal.png` | Playbook verification badge | Live |
 
 ## Alt-text guidance
 

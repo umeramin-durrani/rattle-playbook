@@ -20,6 +20,8 @@ If you have never seen a contract before, start [here](start-here/what-is-rattle
 
 ## Pick your door
 
+![Choose your door: Everyone, Product Managers, AI Builders](visuals/three-doors.png)
+
 | Who you are | Start here | What you get |
 |-------------|-----------|--------------|
 | **Everyone** | [what-is-rattle.md](start-here/what-is-rattle.md) | Mental model, vocabulary, honest limits |
@@ -40,6 +42,8 @@ A spec sentence becomes a contract.
 ---
 
 ## Template grid
+
+![Anatomy of a contract template: PM brief, acceptance criteria, contract, what this proves, status](visuals/contract-anatomy.png)
 
 Each contract below is a **markdown illustration**. None are verified to compile. They follow the same structure so you can see patterns across domains.
 
