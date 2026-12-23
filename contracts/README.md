@@ -24,6 +24,9 @@ Contract templates that express PM-level invariants as Rattle requires/ensures c
 | [rate-limiting](rate-limiting.md) | Limits actually limit | Illustrative |
 | [file-upload](file-upload.md) | Only safe files land | Illustrative |
 | [notifications](notifications.md) | Sent once, right user | Illustrative |
+| [subscriptions-and-renewals](subscriptions-and-renewals.md) | Cancelled never renews | Illustrative |
+| [orders-and-fulfillment](orders-and-fulfillment.md) | Delivered means shipped | Illustrative |
+| [comments-and-moderation](comments-and-moderation.md) | Removed means removed everywhere | Illustrative |
 | [permissions-and-roles] | Access reflects policy | Planned |
 | [payments-and-refunds] | Money moves exactly once | Planned |
 | [booking-no-double-book] | One resource, one booking | Planned |

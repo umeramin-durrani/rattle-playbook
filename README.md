@@ -61,6 +61,9 @@ Each contract below is a **markdown illustration**. None are verified to compile
 | [rate-limiting.md](contracts/rate-limiting.md) | Requests exceeding the window budget are rejected before processing | Illustrative |
 | [file-upload.md](contracts/file-upload.md) | Uploaded bytes never exceed the declared size limit | Illustrative |
 | [notifications.md](contracts/notifications.md) | Every event that matches a subscription fires exactly one notification | Illustrative |
+| [subscriptions-and-renewals.md](contracts/subscriptions-and-renewals.md) | A cancelled subscription never renews or charges again | Illustrative |
+| [orders-and-fulfillment.md](contracts/orders-and-fulfillment.md) | An order is never delivered before everything shipped | Illustrative |
+| [comments-and-moderation.md](contracts/comments-and-moderation.md) | Removed comments stay removed on every surface | Illustrative |
 
 ---
 
