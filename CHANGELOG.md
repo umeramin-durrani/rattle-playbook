@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Three new illustrative contract templates: subscriptions-and-renewals, orders-and-fulfillment, comments-and-moderation (15 templates total)
+
 ## v1.0.0 — 2026-12-20
 
 Initial release.
