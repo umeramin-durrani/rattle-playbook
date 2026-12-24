@@ -64,6 +64,9 @@ Each contract below is a **markdown illustration**. None are verified to compile
 | [subscriptions-and-renewals.md](contracts/subscriptions-and-renewals.md) | A cancelled subscription never renews or charges again | Illustrative |
 | [orders-and-fulfillment.md](contracts/orders-and-fulfillment.md) | An order is never delivered before everything shipped | Illustrative |
 | [comments-and-moderation.md](contracts/comments-and-moderation.md) | Removed comments stay removed on every surface | Illustrative |
+| [webhook-delivery.md](contracts/webhook-delivery.md) | Every event is delivered or parked in dead letter, never dropped | Illustrative |
+| [search-and-pagination.md](contracts/search-and-pagination.md) | Paging shows every matching record exactly once | Illustrative |
+| [soft-delete-and-restore.md](contracts/soft-delete-and-restore.md) | Deleted means gone from every surface | Illustrative |
 
 ---
 

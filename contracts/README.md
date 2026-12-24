@@ -27,12 +27,15 @@ Contract templates that express PM-level invariants as Rattle requires/ensures c
 | [subscriptions-and-renewals](subscriptions-and-renewals.md) | Cancelled never renews | Illustrative |
 | [orders-and-fulfillment](orders-and-fulfillment.md) | Delivered means shipped | Illustrative |
 | [comments-and-moderation](comments-and-moderation.md) | Removed means removed everywhere | Illustrative |
-| [permissions-and-roles] | Access reflects policy | Planned |
-| [payments-and-refunds] | Money moves exactly once | Planned |
-| [booking-no-double-book] | One resource, one booking | Planned |
-| [ai-agent-guardrails] | Agent stays in bounds | Planned |
-| [inventory-and-stock](inventory-and-stock.md) | Stock count never negative | Planned |
-| [webhook-delivery] | Delivery confirmed or queued | Planned |
+| [permissions-and-roles](permissions-and-roles.md) | Access reflects policy | Illustrative |
+| [payments-and-refunds](payments-and-refunds.md) | Money moves exactly once | Illustrative |
+| [booking-no-double-book](booking-no-double-book.md) | One resource, one booking | Illustrative |
+| [ai-agent-guardrails](ai-agent-guardrails.md) | Agent stays in bounds | Illustrative |
+| [inventory-and-stock](inventory-and-stock.md) | Stock count never negative | Illustrative |
+| [pricing-and-discounts](pricing-and-discounts.md) | Final price never negative | Illustrative |
+| [webhook-delivery](webhook-delivery.md) | Delivered or dead-lettered, never dropped | Illustrative |
+| [search-and-pagination](search-and-pagination.md) | Every match exactly once | Illustrative |
+| [soft-delete-and-restore](soft-delete-and-restore.md) | Deleted means gone everywhere | Illustrative |
 
 ## How to read a template
 
