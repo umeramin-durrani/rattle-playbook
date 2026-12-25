@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Three new illustrative contract templates: password-reset, cart-and-checkout, audit-log (21 templates total)
 - Three new illustrative contract templates: webhook-delivery, search-and-pagination, soft-delete-and-restore (18 templates total); contracts index stale "Planned" rows corrected
 - Three new illustrative contract templates: subscriptions-and-renewals, orders-and-fulfillment, comments-and-moderation (15 templates total)
 
