@@ -67,6 +67,9 @@ Each contract below is a **markdown illustration**. None are verified to compile
 | [webhook-delivery.md](contracts/webhook-delivery.md) | Every event is delivered or parked in dead letter, never dropped | Illustrative |
 | [search-and-pagination.md](contracts/search-and-pagination.md) | Paging shows every matching record exactly once | Illustrative |
 | [soft-delete-and-restore.md](contracts/soft-delete-and-restore.md) | Deleted means gone from every surface | Illustrative |
+| [password-reset.md](contracts/password-reset.md) | A reset link works once, briefly, for one account only | Illustrative |
+| [cart-and-checkout.md](contracts/cart-and-checkout.md) | Screen, card, and receipt totals are the same number | Illustrative |
+| [audit-log.md](contracts/audit-log.md) | Every sensitive action leaves a record nobody can rewrite | Illustrative |
 
 ---
 

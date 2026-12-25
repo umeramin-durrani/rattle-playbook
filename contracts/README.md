@@ -36,6 +36,9 @@ Contract templates that express PM-level invariants as Rattle requires/ensures c
 | [webhook-delivery](webhook-delivery.md) | Delivered or dead-lettered, never dropped | Illustrative |
 | [search-and-pagination](search-and-pagination.md) | Every match exactly once | Illustrative |
 | [soft-delete-and-restore](soft-delete-and-restore.md) | Deleted means gone everywhere | Illustrative |
+| [password-reset](password-reset.md) | One link, one use, one account | Illustrative |
+| [cart-and-checkout](cart-and-checkout.md) | Charged total equals confirmed total | Illustrative |
+| [audit-log](audit-log.md) | No action without its record | Illustrative |
 
 ## How to read a template
 
