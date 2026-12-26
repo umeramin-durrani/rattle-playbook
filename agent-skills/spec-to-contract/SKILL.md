@@ -21,8 +21,8 @@ When to use: someone on your team wrote a spec, story, or acceptance criteria an
 1. **Find the promise.** Every spec makes one. Write it in one sentence: "The system will [verb] [thing] for [actor] when [condition]."
 2. **Find the invariant.** The thing that must stay true across all states — balances never negative, slots never double-occupied, sessions expire cleanly.
 3. **Hunt vague words.** "Handle errors gracefully," "performant," "secure." Each hides a decision. List them as open questions.
-4. **Translate acceptance criteria to requires/ensures.** Every criterion becomes a `requires` (what must hold before) or `ensures` (what must hold after). Label each draft as **illustrative** — syntax pending real review against AnTT spec.
-5. **Write what this proves.** Plain English. Example: "Proves no refund exceeds original charge amount." Not "proves correctness."
+4. **Translate acceptance criteria to requires/ensures.** Every criterion becomes a `requires` (what must hold before) or `ensures` (what must hold after). Inputs belong in the function signature, never inside `requires`: both clauses hold conditions only. Label each draft as **illustrative** — syntax pending real review against AnTT spec.
+5. **Write what the sketch is aiming at.** Plain English, and only as strong as the sketch. Example: "Aims to keep one refund at or under the original charge." Not "proves correctness," and not "rules out double charges" when the sketch only describes a single call. If a rule needs state between calls — a stored idempotency key, a coupon marked used, an atomic stock update — say so in the draft instead of letting one contract claim it.
 6. **Write the failure story.** Describe the hidden rule breaking in one scenario. This surfaces gaps before anyone builds.
 7. **Flag open questions.** Missing: per-actor limits, permission model, what counts as "same user," timeout values. Do not guess.
 8. **Honest limits at the bottom.** Restate: illustrative only, not verified Rattle code, official skills for real syntax.
@@ -46,8 +46,8 @@ When to use: someone on your team wrote a spec, story, or acceptance criteria an
 - `ensures` line 1
 - `ensures` line 2
 
-## What this proves
-[Plain English]
+## What this sketch is aiming at
+[Plain English, no stronger than the sketch]
 
 ## Failure story
 [What goes wrong without this contract]
@@ -64,6 +64,9 @@ Illustrative draft. Not verified Rattle code. See official skills/rattle and ski
 
 - Never claim verified syntax.
 - Never invent CLI commands or API shapes.
+- Inputs go in the signature. `requires` and `ensures` hold conditions only, never a list of typed inputs.
+- Match every claim to the scope of the sketch. A single-call contract cannot rule out what a second call does. Words like "proves", "rules out", "eliminates" and "guarantees" are only for code that has actually been compiled and proved, which a draft from this skill has not.
+- Name the state a rule depends on. If the invariant only holds when something is stored and checked between calls, write that down as an open question or a limit.
 - Flag missing decisions instead of guessing.
 - If the spec involves money, permissions, or irreversible actions, stop and ask before drafting.
 
