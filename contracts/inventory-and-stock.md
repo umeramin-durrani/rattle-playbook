@@ -21,45 +21,58 @@ A flash sale starts at midnight. Two hundred requests hit within the first secon
 
 ## Contract sketch — illustrative pseudocode in Rattle style
 
-```rust
-requires {
-    sku: SKU,
-    qty: Nat,
-    current_stock: Nat,
-    reserved: Nat,
-}
-ensures {
-    stock_non_negative: current_stock - reserved - qty >= 0,
-    reserve_required: qty <= current_stock - reserved,
-    reserve_recorded: reserved_new = reserved + qty,
-    available_reflects: available = current_stock - reserved_new,
-}
+Inputs belong in the function signature, not inside `requires`. In Rattle,
+`requires` and `ensures` hold conditions, so this sketch lists the inputs
+separately and keeps only conditions in each clause. It is still a sketch:
+it has not been compiled or proved, and the names are plain placeholders,
+not Rattle APIs.
+
+Reserve stock, one call:
+
+```text
+inputs: sku, qty, current_stock, reserved
+
+requires qty > 0
+requires qty <= current_stock - reserved
+
+ensures result.reserved == reserved + qty
+ensures result.available == current_stock - result.reserved
+ensures result.available >= 0
 ```
 
-```rust
-requires {
-    sku: SKU,
-    reservation: Reservation,
-}
-ensures {
-    stock_restored: current_stock = current_stock_before,
-    reservation_cleared: reservation not in active_reservations,
-}
+Release a reservation, one call:
+
+```text
+inputs: sku, reservation, current_stock, reserved
+
+requires reservation is active
+requires reservation.qty <= reserved
+
+ensures result.reserved == reserved - reservation.qty
+ensures result.available == current_stock - result.reserved
 ```
 
-Plain names, no invented APIs. The subtraction in the first contract is the critical constraint — `current_stock - reserved - qty >= 0` is a type-level invariant that the compiler enforces. If the arithmetic can underflow, the code does not compile.
+## What this sketch is aiming at — and what it does not show
 
-## What this proves — plain English, every-case vs examples
+Read the acceptance criteria above as goals for a real implementation, not
+as things this page has proved. One reserve call keeping `available >= 0`
+does not by itself stop two hundred simultaneous calls from each reading
+the same available count and all succeeding. That needs the check and the
+update to happen as one atomic step in the storage layer, so the second
+call sees the first call's reservation. A contract can state the rule each
+call must respect; it cannot, on its own, supply that atomicity.
 
-The contract proves that stock is always a valid number and that reserved quantities are always accounted for in the available count. The prover checks this for every possible execution order, not just the happy path. It cannot be tricked by interleaving: if two concurrent reservations each subtract from stock independently, the type system forces the total subtraction to be accounted for before either succeeds. This is stronger than database transactions because it is proven at the type level before deployment, not tested at runtime.
+If these conditions were written in valid Rattle and proved against a real
+implementation, they would pin down the per-call arithmetic. That work has
+not been done here.
 
 ## Failure story — illustrative scenario, not a real company claim
 
-A sneaker resale platform ran a drop of 500 pairs. Their inventory system used a `SELECT ... FOR UPDATE` lock that worked correctly in staging with low concurrency. At drop time, 800 requests arrived in the same millisecond. The lock was released between read and write for some connections. Two hundred and thirty pairs oversold. They shipped 500 pairs and then had to send apology emails to 230 customers. The fix required rewriting the reservation layer with a compare-and-swap loop. A Rattle contract with the invariant `stock >= 0` at the type level would have rejected the implementation before it shipped — the non-negative constraint fails under interleaving, so the compiler forces you to prove atomicity first.
+A sneaker resale platform ran a drop of 500 pairs. Their inventory system used a `SELECT ... FOR UPDATE` lock that worked correctly in staging with low concurrency. At drop time, 800 requests arrived in the same millisecond. The lock was released between read and write for some connections. Two hundred and thirty pairs oversold. They shipped 500 pairs and then had to send apology emails to 230 customers. The missing piece was not the rule "never sell below zero" — everyone knew that rule. It was that no single step both checked the count and recorded the reservation.
 
 ## Honest limits — what contract does not cover
 
-This template does not cover multi-warehouse stock splits, inbound shipment timing, returns processing and restocking, stock adjustments for damage or loss, or supplier backorder states. The concurrency model assumes atomic reservation operations — partial reservation under high contention where some units are reserved and others are not is not modeled. The contract does not prevent logical oversell if the available count is derived from a stale cache rather than the source of truth.
+This template does not cover multi-warehouse stock splits, inbound shipment timing, returns processing and restocking, stock adjustments for damage or loss, or supplier backorder states. The sketch assumes each reservation is recorded atomically — partial reservation under high contention where some units are reserved and others are not is not modeled. The contract does not prevent logical oversell if the available count is derived from a stale cache rather than the source of truth.
 
 ## Related templates
 
