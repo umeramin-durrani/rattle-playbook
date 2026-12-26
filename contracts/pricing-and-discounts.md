@@ -21,42 +21,44 @@ A customer applies a 100-off coupon to a 45 product. They pay nothing and get th
 
 ## Contract sketch — illustrative pseudocode in Rattle style
 
-```rust
-requires {
-    order: Order,
-    coupon: Coupon,
-}
-ensures {
-    discount_within_subtotal: coupon.amount <= order.subtotal,
-    single_use: coupon.used_count == 0 implies coupon.used_count_new == 1,
-    stacking_valid: order.coupons_applied subset_of order.coupon_stack_rules,
-    final_non_negative: order.subtotal - total_discounts >= 0,
-    snapshot_matches: order.checkout_price == order.charged_price,
-}
+Inputs belong in the function signature, not inside `requires`. In Rattle,
+`requires` and `ensures` hold conditions, so this sketch lists the inputs
+separately and keeps only conditions in each clause. It is still a sketch:
+it has not been compiled or proved, and the names are plain placeholders,
+not Rattle APIs.
+
+Price one order, one call:
+
+```text
+inputs: order, coupons
+
+requires every coupon in coupons is unused
+requires coupons are an allowed combination under the stacking policy
+requires total_discount(coupons) <= order.subtotal
+
+ensures result.final_price == order.subtotal - total_discount(coupons)
+ensures result.final_price >= 0
+ensures result.charged_price == result.final_price
 ```
 
-```rust
-requires {
-    order: Order,
-    coupons: List<Coupon>,
-}
-ensures {
-    total_discount_le_subtotal: sum(c.amount for c in coupons) <= order.subtotal,
-    no_double_use: all c.used_count == 0 for c in coupons,
-    stack_compliant: coupons conforms_to order.stack_policy,
-    final_non_negative: order.subtotal - sum(c.amount) >= 0,
-}
-```
+## What this sketch is aiming at — and what it does not show
 
-Plain names, no invented APIs. The `subset_of` constraint on line 3 is what enforces stacking rules structurally — the list of applied coupons must be a subset of the allowed stack policy, not just within a count limit. The compiler proves this for every possible combination.
+Read the acceptance criteria above as goals for a real implementation, not
+as things this page has proved. The arithmetic here is the easy part: if the
+total discount never passes the subtotal, the final price cannot go
+negative in that one calculation. The harder rules sit between calls. A
+single-use coupon stays single-use only if marking it used is stored and
+checked on the next order, and the checkout price matches the charged price
+only if the payment step uses the locked snapshot instead of recalculating.
+Neither of those follows from this one sketch.
 
-## What this proves — plain English, every-case vs examples
-
-The contract proves that every pricing path through the checkout flow produces a non-negative final price and that the checkout price is the charged price — no matter what discounts are stacked. The prover does not run a handful of coupon combinations through a test. It proves the arithmetic invariant `subtotal - discounts >= 0` holds for every possible input. If a new coupon type is added that breaks the stacking policy, the compiler rejects the new type unless the stack policy is updated to include it. This is structural enforcement, not policy-as-documentation.
+If these conditions were written in valid Rattle and proved against a real
+implementation, they would pin down the per-order arithmetic. That work has
+not been done here.
 
 ## Failure story — illustrative scenario, not a real company claim
 
-A meal kit service introduced a "friend referral" coupon worth 50 off. A user shared their referral code publicly. Over two days, 340 people used it. The coupon was supposed to be single-use per referrer, but the check was on the referrer account, not the coupon code itself. The referrer had no cap on how many friends could use their code. The company lost 17,000 in a weekend. The single-use constraint was in the product brief, not in code. A Rattle contract with the `used_count` invariant would have flagged the missing guard at compile time — the type system requires the invariant to be proved before the code ships.
+A meal kit service introduced a "friend referral" coupon worth 50 off. A user shared their referral code publicly. Over two days, 340 people used it. The coupon was supposed to be single-use per referrer, but the check was on the referrer account, not the coupon code itself. The referrer had no cap on how many friends could use their code. The company lost 17,000 in a weekend. The single-use rule was in the product brief, but nobody wrote down which record had to be marked used, and checked, to make it true.
 
 ## Honest limits — what contract does not cover
 
