@@ -9,7 +9,7 @@ keywords: [rattle, contracts, payments, refunds, idempotency]
 
 ## The promise (PM brief) — scenario, hidden failure
 
-A customer clicks "pay" twice on a slow connection. The system charges their card twice. Nobody catches it for a week. You refund 12.50 to a 25.00 charge and somehow the customer ends up owing money. Currency mismatch means a GBP refund hits a USD account and the customer gets a foreign exchange fee. These are real incidents, not hypotheticals. Idempotency keys exist but nobody enforced them at the contract level.
+A customer clicks "pay" twice on a slow connection. The system charges their card twice. Nobody catches it for a week. You refund 12.50 to a 25.00 charge and somehow the customer ends up owing money. Currency mismatch means a GBP refund hits a USD account and the customer gets a foreign exchange fee. Idempotency keys exist for exactly this, but a key only helps if something checks it before charging again.
 
 ## Acceptance criteria — numbered testable rules
 
@@ -21,48 +21,61 @@ A customer clicks "pay" twice on a slow connection. The system charges their car
 
 ## Contract sketch — illustrative pseudocode in Rattle style
 
-```rust
-requires {
-    intent_id: String,
-    amount_cents: Nat,
-    currency: Currency,
-    idempotency_key: String,
-}
-ensures {
-    total_charged: Nat,
-    currency_matches: currency == result.currency,
-    not_double_charged: total_charged <= amount_cents,
-    idempotent: result.key == idempotency_key,
-}
+Inputs belong in the function signature, not inside `requires`. In Rattle,
+`requires` and `ensures` hold conditions, so this sketch lists the inputs
+separately and keeps only conditions in each clause. It is still a sketch:
+it has not been compiled or proved, and the names are plain placeholders,
+not Rattle APIs.
+
+Charge, one call:
+
+```text
+inputs: intent_id, amount_cents, currency, idempotency_key
+
+requires amount_cents > 0
+requires no charge is recorded yet for idempotency_key
+
+ensures result.currency == currency
+ensures result.amount_cents == amount_cents
+ensures result.idempotency_key == idempotency_key
 ```
 
-```rust
-requires {
-    intent_id: String,
-    refund_cents: Nat,
-}
-ensures {
-    original_charged: Nat,
-    refund_cents <= original_charged,
-    refund_cents > 0,
-    refund_currency == original_currency,
-    total_refunded <= original_charged,
-}
+Refund, one call:
+
+```text
+inputs: intent_id, refund_cents, original_charge
+
+requires refund_cents > 0
+requires refund_cents <= original_charge.amount_cents
+requires total_refunded_so_far + refund_cents <= original_charge.amount_cents
+
+ensures result.currency == original_charge.currency
+ensures result.amount_cents == refund_cents
 ```
 
-Plain names, no invented APIs. The compiler proves the inequalities hold for every execution path before the code runs.
+## What this sketch is aiming at — and what it does not show
 
-## What this proves — plain English, every-case vs examples
+Read the acceptance criteria above as goals for a real implementation, not
+as things this page has proved. A contract on a single charge call can only
+talk about that call. By itself it cannot rule out a second call charging
+the same card again. Stopping that needs state that survives between calls:
+the recorded idempotency key has to be checked and stored so a duplicate
+call returns the first result instead of charging again. The same goes for
+refunds. One refund staying under the original charge is not enough on its
+own, because several small refunds could still add up past it, which is why
+the running total appears in the conditions above.
 
-The contract rules out the entire class of double-charge, over-refund, and currency-mismatch bugs at compile time. It is not checking a handful of test cases. The prover inspects every possible control flow through the function. If there exists any path where `refund_cents > original_charged`, the compiler rejects the code. Examples still matter for edge cases the spec missed — they do not matter for proving arithmetic invariants that the type system encodes directly.
+If these conditions were written in valid Rattle and proved against a real
+implementation, they would pin down the per-call amounts and currency. That
+work has not been done here.
 
 ## Failure story — illustrative scenario, not a real company claim
 
-A SaaS company ran a Black Friday sale. Their payment processor had a 12-second timeout. Users retried. Thirty-seven duplicate charges hit on day one. Engineering spent three days reconciling. The root cause: idempotency keys were set in the application layer but never verified in the contract. A Rattle contract would have made the duplicate a compile error, not a production incident.
+A SaaS company ran a Black Friday sale. Their payment processor had a 12-second timeout. Users retried. Thirty-seven duplicate charges hit on day one. Engineering spent three days reconciling. The root cause: idempotency keys existed in the application layer, but nothing checked that a retry with the same key returned the first result instead of charging again. Writing that rule down as a contract, including the stored-key check between calls, is the point of this template.
 
 ## Honest limits — what contract does not cover
 
-This template does not cover network timeouts, payment processor API failures, exchange rate fluctuations between charge and refund timestamps, partial capture flows, or dispute and chargeback workflows. The currency check is strict equality at type level — it does not validate that the exchange rate is fair or that the customer is not being harmed by conversion. Audit trail for human review of refunds is outside this contract.
+This template does not cover network timeouts, payment processor API failures, exchange rate fluctuations between charge and refund timestamps, partial capture flows, or dispute and chargeback workflows. The currency check is plain equality — it does not validate that the exchange rate is fair or that the customer is not being harmed by conversion. Audit trail for human review of refunds is outside this contract. So is the storage that makes idempotency real: if the recorded key can be lost or raced by two calls at once, the conditions above describe the intent, not the outcome.
 
 ## Related templates
 
