@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Claims audit after maintainer feedback on an awesome-rattle submission: payments, pricing and inventory templates now list inputs separately and keep only conditions in `requires`/`ensures`, and their wording no longer claims a single-call sketch rules out double charges, coupon reuse or overselling. The spec-to-contract skill gained the same guardrails, and the README honesty box now says plainly that no template is valid, compiled Rattle. The remaining templates are being brought to the same shape; none is verified.
+
 - Three new illustrative contract templates: password-reset, cart-and-checkout, audit-log (21 templates total)
 - Three new illustrative contract templates: webhook-delivery, search-and-pagination, soft-delete-and-restore (18 templates total); contracts index stale "Planned" rows corrected
 - Three new illustrative contract templates: subscriptions-and-renewals, orders-and-fulfillment, comments-and-moderation (15 templates total)

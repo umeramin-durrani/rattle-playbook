@@ -6,7 +6,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Status: Illustrative](https://img.shields.io/badge/Status-Illustrative-orange)](start-here/honest-limits.md) [![Affiliation: Unofficial](https://img.shields.io/badge/Affiliation-Unofficial-gray)](#) [![Platform: x86-64 Linux](https://img.shields.io/badge/Platform-x86--64_Linux-lightgrey)](#)
 
-> **Honesty box:** This playbook is **unofficial and illustrative**. It is not affiliated with Anthropic. The templates are written for learning and discussion, not verified to compile. They reflect Rattle as of the December 2026 research preview. Always check the [official Rattle repo](https://github.com/anthropics/rattle) for the current state of the language.
+> **Honesty box:** This playbook is **unofficial and illustrative**. It is not affiliated with Anthropic. The templates are spec sketches for learning and discussion. They are not valid Rattle code, none of them has been compiled or proved, and they should not be copied into a codebase as contracts. Where a page describes a rule, read it as the goal a real implementation would have to meet, not as something the sketch already guarantees. Always check the [official Rattle repo](https://github.com/anthropics/rattle) for the current state of the language and the real syntax.
 
 ---
 
@@ -45,7 +45,7 @@ A spec sentence becomes a contract.
 
 ![Anatomy of a contract template: PM brief, acceptance criteria, contract, what this proves, status](visuals/contract-anatomy.png)
 
-Each contract below is a **markdown illustration**. None are verified to compile. They follow the same structure so you can see patterns across domains.
+Each contract below is a **markdown illustration**. None is valid, compiled Rattle. They follow the same structure so you can see patterns across domains, and the invariant column states the goal each sketch is aiming at, not a proven result.
 
 | Contract file | Invariant | Status |
 |---------------|-----------|--------|

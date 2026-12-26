@@ -44,8 +44,8 @@ Contract templates that express PM-level invariants as Rattle requires/ensures c
 
 1. **The promise** — scenario showing where silent failures hide.
 2. **Acceptance criteria** — numbered rules a QA engineer can check without reading code.
-3. **Contract sketch** — pseudocode in Rattle style. `requires` is the precondition. `ensures` is the postcondition every case, not just the happy path.
-4. **What this proves** — plain English. If it says "every-case", the prover must show it for all inputs. "Examples" means unit tests only.
+3. **Contract sketch** — pseudocode in Rattle style. Inputs are listed separately; `requires` holds conditions that must hold before the call and `ensures` holds conditions the call is meant to leave true. The sketch is not valid Rattle and has not been compiled.
+4. **What this sketch is aiming at** — plain English, kept no stronger than the sketch itself. A contract on one call cannot rule out what a second call does, so rules that need stored state between calls are named as such instead of being claimed as proved.
 5. **Failure story** — realistic incident this contract would have caught.
 6. **Honest limits** — what this contract does not cover.
 
