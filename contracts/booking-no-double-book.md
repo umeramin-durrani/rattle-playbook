@@ -5,66 +5,70 @@ status: illustrative
 keywords: [rattle, contracts, booking, inventory, overlap]
 ---
 # No Double Booking
-> Status: **Illustrative** — contract sketch for learning/spec work, not compiled or verified in Rattle. See [honest limits](../start-here/honest-limits.md).
+> Status: **Illustrative.** A sketch for learning and spec work. Not proved. See [honest limits](../start-here/honest-limits.md).
 
-## The promise (PM brief) — scenario, hidden failure
+## The promise (PM brief)
 
-Two users book the same parking spot for overlapping times. Both get a confirmation email. One of them arrives to find someone else parked there. The hold expires but nobody notified the second user. Cancellation frees the slot immediately but the first booking was already confirmed in a separate system. The problem is not one function — it is that the overlap check, the hold timer, and the cancellation are in three separate code paths with no shared proof.
+Two users book the same parking spot for overlapping times. Both get a confirmation email. One of them arrives to find someone else parked there. The hold expires but nobody notified the second user. Cancellation frees the slot immediately but the first booking was already confirmed in a separate system. The problem is not one function — it is that the overlap check, the hold timer, and the cancellation are in three separate code paths with no shared rule.
 
-## Acceptance criteria — numbered testable rules
+## Acceptance criteria
 
 1. No two confirmed bookings for the same resource occupy overlapping time windows.
 2. A hold on a resource expires after its TTL and cannot block a new booking past that expiry.
 3. Cancelling a booking immediately frees its resource for a new booking.
 4. A booking cannot be confirmed while an overlapping hold exists.
-5. Resource capacity of one is enforced at the type level — zero or two confirmed bookings for the same slot is a compile error.
+5. A resource takes one confirmed booking at a time. An empty slot is fine. Two overlapping bookings are not.
 
-## Contract sketch — illustrative pseudocode in Rattle style
+## Contract sketch
 
-```rust
-requires {
-    resource_id: String,
-    window_start: Timestamp,
-    window_end: Timestamp,
-    requester: UserId,
-    existing_holds: List<Hold>,
-    existing_bookings: List<Booking>,
+> **Sketch only.** There is no function body here, so nothing is proved. The notation follows the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). `×` means "and", `⊎` means "or", `→` means "implies", `≡` means "equals", `≢` means "is not equal to" and `⊥` means "impossible".
+
+```rattle
+#[derive(Drop)]
+pub struct Booking {
+    start: u32,
+    end: u32,
 }
-ensures {
-    no_overlap: forall hold in existing_holds +
-                forall booking in existing_bookings,
-                hold.expires_at < window_start ||
-                hold.starts_after > window_end &&
-                booking.end <= window_start ||
-                booking.start >= window_end,
-    capacity_one: count(confirmed overlapping) <= 1,
+
+pub fn book(calendar: &mut Vec<Booking>, wanted: Booking) -> bool
+    requires { wanted.start < wanted.end }
+    ensures accepted { result ≡ true → (specs.IsFree calendar.old wanted × calendar.new ≡ calendar.old ++ [ wanted ]) }
+    ensures refused { result ≡ false → ((specs.IsFree calendar.old wanted → ⊥) × calendar.new ≡ calendar.old) }
+{
+    // body not written
 }
 ```
 
-```rust
-requires {
-    booking: Booking,
-    reason: CancelReason,
-}
-ensures {
-    slot_freed: booking.resource not in confirmed_slots_after(),
-    hold_expired: booking.hold.expires_at < now,
-}
+The clause uses a word that Rattle does not know. A real crate would define it in `specs/Lib.antt`, where `CRATE` is the crate's name:
+
+```antt
+from Rattle.CRATE.types use Booking
+from RattleGenerated.Prelude use List, [], ℕ, ⊤, ◌∷◌, ◌≤◌, ◌⊎◌
+
+abbrev pub IsFree : List Booking → Booking → Type 0
+IsFree [] _ = ⊤
+IsFree (taken ∷ rest) wanted =
+    (taken.end ≤ wanted.start ⊎ wanted.end ≤ taken.start) × IsFree rest wanted
 ```
 
-Plain names, no invented APIs. The `forall` quantifier is the key construct — it forces the prover to check every existing hold and booking, not just a sample.
+## What the real rule needs
 
-## What this proves — plain English, every-case vs examples
+- **Stored state:** the list of confirmed bookings for one resource. Holds need their own list with an expiry time.
+- **Atomic step:** check the calendar and add the booking in one step. In a database that means a constraint on overlapping ranges, or a transaction that blocks the second booking.
 
-The contract eliminates the entire class of double-booking and ghost-booking bugs. The prover does not run test data. It symbolically reasons about all possible existing bookings and holds simultaneously. If there exists even one scenario where an overlapping confirmed booking could coexist, the compiler rejects the code. Examples help you find gaps in the spec. The contract proves what the spec covers.
+## What this sketch aims at, and what it does not
 
-## Failure story — illustrative scenario, not a real company claim
+**If someone wrote the body and proved it, this code would promise:** a booking that says yes did not overlap anything already in that calendar and was added to it, and a booking that says no did overlap something and left the calendar alone. Code that refuses every guest would break it.
 
-A coworking platform launched in three cities. Overlap logic was written in two places: the booking flow and the admin override. An admin override during a transfer process created a double-booked room for six days. Nobody noticed until the second team arrived. The fix touched three services. A Rattle contract shared across services would have made the override path a type error at compile time.
+**It would still not promise:** that a second code path, such as an admin override, follows the same rule. It covers holds, cancellations and two servers only when they go through this one function on this one calendar.
 
-## Honest limits — what contract does not cover
+## Failure story (made up, not a real company)
 
-This template does not cover capacity greater than one (conference rooms with ten seats), recurring bookings, timezone handling across regions, grace periods between bookings for cleaning, or priority-based preemption. The timestamp model assumes monotonic clocks — clock skew across distributed systems is not modeled. Concurrent booking attempts where both read the slot as free before either writes are partially covered only if the persistence layer enforces serializable isolation.
+A coworking platform launched in three cities. Overlap logic was written in two places: the booking flow and the admin override. An admin override during a transfer process created a double-booked room for six days. Nobody noticed until the second team arrived. The fix touched three services. One booking rule that both paths had to use is what was missing.
+
+## Honest limits
+
+This template does not cover capacity greater than one (conference rooms with ten seats), recurring bookings, timezone handling across regions, grace periods between bookings for cleaning, or priority-based preemption. The timestamp model assumes monotonic clocks — clock skew across distributed systems is not modeled. Two attempts that both read the slot as free before either one writes are not covered. That needs the database to refuse the second one.
 
 ## Related templates
 
