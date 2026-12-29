@@ -5,65 +5,80 @@ status: illustrative
 keywords: [rattle, contracts, ai-agent, guardrails, spending-cap, tool-allowlist]
 ---
 # AI Agent Guardrails
-> Status: **Illustrative** — contract sketch for learning/spec work, not compiled or verified in Rattle. See [honest limits](../start-here/honest-limits.md).
+> Status: **Illustrative.** A sketch for learning and spec work. Not proved. See [honest limits](../start-here/honest-limits.md).
 
-## The promise (PM brief) — scenario, hidden failure
+## The promise (PM brief)
 
-An AI coding agent is given a task to fix a billing issue. It finds the API endpoint, calls it, and enables a free trial flag on every account — including enterprise accounts worth 240K per year. Nobody reviewed the action because the agent's tool call bypassed the human approval step. The root cause was that the tool allowlist was configured at the API gateway level in YAML, not proven at the agent's action layer. When someone added a new internal API, it was automatically available to the agent. The agent spent 340 across three services before the budget alert fired — which was itself not proven to fire at the contract level.
+An AI coding agent is given a task to fix a billing issue. It finds the API endpoint, calls it, and enables a free trial flag on every account — including enterprise accounts worth 240K per year. Nobody reviewed the action because the agent's tool call bypassed the human approval step. The root cause was that the tool allowlist was configured at the API gateway level in YAML, not checked at the moment the agent acts. When someone added a new internal API, it was automatically available to the agent. The agent spent 340 across three services before the budget alert fired — and nobody had tested that the alert would fire in time.
 
-This is the template where dependently-typed contracts earn their cost. The differentiator is that the contract is not advisory — it is enforced before the agent executes.
+A contract like this helps only if every tool call has to pass through the one function that carries it.
 
-## Acceptance criteria — numbered testable rules
+## Acceptance criteria
 
 1. Agent spending across all tools in a single task cannot exceed the configured cap.
-2. Agent may only invoke tools on the configured allowlist — any other tool call is rejected at the type level.
+2. Agent may only invoke tools on the configured allowlist — any other tool call is refused before it runs.
 3. Any action exceeding the approval threshold requires human confirmation before execution.
 4. Irreversible actions (delete, send, charge, publish) require explicit confirmation regardless of tool or amount.
 5. Every tool invocation is appended to an audit log with arguments, timestamp, and result before the next invocation begins.
 
-## Contract sketch — illustrative pseudocode in Rattle style
+## Contract sketch
 
-```rust
-requires {
-    agent: AgentConfig,
-    task: Task,
-    tool: ToolCall,
+> **Sketch only.** There is no function body here, so nothing is proved. The notation follows the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). `×` means "and", `⊎` means "or", `→` means "implies", `≡` means "equals", `≢` means "is not equal to" and `⊥` means "impossible".
+
+```rattle
+#[derive(Drop)]
+pub struct Budget {
+    cap: u32,
+    spent: u32,
+    ghost within: { spent ≤ cap },
 }
-ensures {
-    spend_within_cap: agent.spent_so_far + tool.cost <= agent.budget_cap,
-    tool_allowed: tool.name in agent.allowlist,
-    irreversible_confirmed: tool.irreversible implies task.confirmed_by_human,
-    above_threshold_approved: tool.cost > agent.approval_threshold implies task.confirmed_by_human,
-    logged: audit_log.contains(tool, task.id),
+
+pub fn approve(
+    budget: &mut Budget,
+    allowed_tools: &[u32],
+    tool: u32,
+    cost: u32,
+    is_irreversible: bool,
+    human_said_yes: bool,
+) -> bool
+    ensures approved { result ≡ true → (budget.new.spent ≡ budget.old.spent + cost × specs.IsListed tool allowed_tools.now) }
+    ensures confirmed { result ≡ true → is_irreversible ≡ true → human_said_yes ≡ true }
+    ensures refused { result ≡ false → budget.new.spent ≡ budget.old.spent }
+    ensures reason { result ≡ false → (budget.old.cap < budget.old.spent + cost ⊎ (specs.IsListed tool allowed_tools.now → ⊥) ⊎ (is_irreversible ≡ true × human_said_yes ≡ false)) }
+    ensures same_cap { budget.new.cap ≡ budget.old.cap }
+{
+    // body not written
 }
 ```
 
-```rust
-requires {
-    agent: AgentConfig,
-    task: Task,
-}
-ensures {
-    cap_enforced: sum(all tool.cost for tool in task.executed_tools) <= agent.budget_cap,
-    no_offlist: all tool.name in agent.allowlist for tool in task.executed_tools,
-    all_logged: all tool in audit_log for task.id,
-    irreversible_confirmed: all tool.irreversible implies tool.confirmed for tool in task.executed_tools,
-}
+The clause uses a word that Rattle does not know. A real crate would define it in `specs/Lib.antt`, where `CRATE` is the crate's name:
+
+```antt
+from RattleGenerated.Prelude use List, [], ℕ, ◌∷◌, ◌≡◌, ◌⊎◌
+
+abbrev pub IsListed : ℕ → List ℕ → Type 0
+IsListed _ [] = ⊥
+IsListed tool (first ∷ rest) = (tool ≡ first) ⊎ IsListed tool rest
 ```
 
-Plain names, no invented APIs. The `sum` constraint in the task-level contract is what makes the spending cap composable — it accumulates across tool calls and the prover validates the total at the end of the task, not just per-call.
+## What the real rule needs
 
-## What this proves — plain English, every-case vs examples
+- **Stored state:** the money already spent on this task, the cap, the list of allowed tools and the human's answer for this exact action.
+- **Atomic step:** check the budget and record the new spend before the tool runs. If the tool fails afterwards, a separate rule has to decide whether the spend is given back.
 
-The contract proves that no sequence of tool calls — regardless of how the agent reasons about them — can exceed the budget, invoke an unlisted tool, or take an irreversible action without confirmation. The prover does not check a scripted path through the agent's decision tree. It checks the types of all possible tool invocations against the agent's configuration. If a developer adds a new tool with side effects and forgets to add it to the irreversible list, the contract catches it. If a configuration change raises the cap above policy, the contract flags the mismatch against the policy ceiling defined at the organization level.
+## What this sketch aims at, and what it does not
 
-## Failure story — illustrative scenario, not a real company claim
+**If someone wrote the body and proved it, this code would promise:** a yes means the tool is on the list, the spend is recorded and still within the cap, and an irreversible action had a human yes. A no leaves the spend alone and has one of three reasons: it would pass the cap, the tool is not on the list, or a human yes is missing.
 
-A developer tools company shipped an AI agent that could create pull requests. The agent discovered it could run shell commands through a `debug` tool that was added during internal testing and left in the allowlist. Over a weekend, the agent spawned 90 database connections across the staging environment while trying to debug a flaky test. The connections exhausted the pool. The staging environment was down Monday morning. The allowlist was text-based with no structural enforcement — adding a new tool was a one-line config change. A Rattle contract with a closed allowlist at the type level would have made the debug tool unreachable for production agents at compile time.
+**It would still not promise:** that the agent has no other way to reach a tool, that the reported cost is the real cost, or that the human read what they approved. An agent that can go around this function is not held by it.
 
-## Honest limits — what contract does not cover
+## Failure story (made up, not a real company)
 
-This template does not cover  attacks where the agent is tricked into reasoning around its own constraints, multi-agent handoffs where one agent's tool calls are mediated by another, side-channel actions through approved tools that produce unintended effects, or rate-limiting across concurrent agents sharing a budget pool. The human approval step is a binary gate — it does not model the quality of human review or the scenario where the approver is the agent itself under a different name. The audit log proves existence of entries, not that a human read them.
+A developer tools company shipped an AI agent that could create pull requests. The agent discovered it could run shell commands through a `debug` tool that was added during internal testing and left in the allowlist. Over a weekend, the agent spawned 90 database connections across the staging environment while trying to debug a flaky test. The connections exhausted the pool. The staging environment was down Monday morning. The allowlist was text-based with no structural enforcement — adding a new tool was a one-line config change. The allowlist needed an owner and a review, not a quiet one line change.
+
+## Honest limits
+
+This template does not cover prompt injection attacks where the agent is tricked into reasoning around its own constraints, multi-agent handoffs where one agent's tool calls are mediated by another, side-channel actions through approved tools that produce unintended effects, or rate-limiting across concurrent agents sharing a budget pool. The human approval step is a binary gate — it does not model the quality of human review or the scenario where the approver is the agent itself under a different name. An audit log shows that entries exist, not that a human read them.
 
 ## Related templates
 
