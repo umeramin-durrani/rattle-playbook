@@ -4,7 +4,7 @@ This is an illustrative playbook, not an official Anthropic project. The contrib
 
 ## Honesty standards
 
-Every template in `contracts/` is labeled **Illustrative**. Do not remove that label. If you believe a contract compiles or comes close, say so in the PR description with evidence — but keep the label until it is verified.
+Every template in `contracts/` is labeled **Illustrative**. Do not remove that label. The label changes only when the repo holds the code, the proof, the exact compiler, the command and its output. Say whether the compiler was built from the official source.
 
 ## Factual corrections welcome
 
@@ -14,11 +14,15 @@ If a contract misstates Rattle syntax, misquotes AnTT, or contradicts the offici
 
 Each contract file follows this shape:
 
-1. Scenario — one sentence, plain English
-2. Hidden failure — what goes wrong without a contract
-3. Simple rule — the invariant in one line
-4. Rattle sketch — AnTT-style `requires` / `ensures` pseudocode
-5. Reader question — a prompt to think about edge cases
+1. The promise, as a short story
+2. Acceptance criteria
+3. Contract sketch, with inputs in the function's first line and only conditions inside `requires` and `ensures`
+4. What the real rule needs: the stored state and the atomic step
+5. What the sketch aims at, and what it does not
+6. Failure story
+7. Honest limits
+
+The [contracts index](contracts/README.md) explains the format.
 
 Keep the voice short and plain-spoken. No walls of text.
 
