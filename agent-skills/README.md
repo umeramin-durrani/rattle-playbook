@@ -10,9 +10,9 @@ An agent skill is a scoped instruction set an AI agent reads before working on a
 
 | Skill | Source | Role |
 |-------|---------|------|
-| `skills/rattle` | `anthropics/rattle` repo | Rattle language syntax, build workflow, compiler invocation |
-| `skills/antt` | `anthropics/rattle` repo | AnTT contract syntax (requires/ensures), proof patterns |
-| `spec-to-contract` | this playbook | PM layer: turns prose specs into illustrative contract drafts with plain-English proof summaries |
+| `skills/rattle` | `anthropics/rattle` repo | Writing, proving and speeding up Rattle programs |
+| `skills/antt` | `anthropics/rattle` repo | Writing AnTT definitions and proofs |
+| `spec-to-contract` | this playbook | PM layer: turns prose specs into illustrative contract drafts with open questions and limits |
 
 The two official skills are maintained by Anthropic. They are the source of truth for Rattle and AnTT syntax.
 

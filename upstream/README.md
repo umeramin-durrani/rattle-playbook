@@ -29,6 +29,6 @@ This repo does not include:
 
 ## How spec-to-contract builds on official skills
 
-The `skills/rattle/spec-to-contract/SKILL.md` in this repo adapts the structure of the official `skills/rattle` and `skills/antt` skills from `anthropics/rattle`. It translates the official skill pattern — scenario, contract shape, proof obligation — into a PM-friendly flow: natural-language spec → AnTT contract. The adaptation adds illustrative templates and plain-language framing. It does not redistribute or modify the official skill files themselves.
+The skill at `agent-skills/spec-to-contract/SKILL.md` is a product layer on top of the official `skills/rattle` and `skills/antt`. It goes from a written spec to a contract draft and a list of open questions. It does not copy or change the official skill files.
 
 To use the official skills directly, clone `github.com/anthropics/rattle` and reference the skills in its `skills/` directory.
