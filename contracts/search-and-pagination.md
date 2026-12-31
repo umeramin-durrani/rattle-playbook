@@ -5,7 +5,7 @@ status: illustrative
 keywords: [rattle, contracts, search, pagination, cursors, filtering]
 ---
 # Search and Pagination
-> Status: **Illustrative** — contract sketch for learning/spec work, not compiled or verified in Rattle. See [honest limits](../start-here/honest-limits.md).
+> Status: **Illustrative.** A sketch for learning and spec work. Not proved. See [honest limits](../start-here/honest-limits.md).
 
 ## The promise (PM brief)
 
@@ -21,26 +21,33 @@ The promise is simple. Paging through a result set shows every matching record e
 4. Page size is capped at a stated maximum no matter what the client asks for.
 5. An empty result is a valid answer, not an error, and it says which filters produced it.
 
-## Contract sketch — illustrative pseudocode in Rattle style
+## Contract sketch
 
-```rust
-requires {
-    query.filters_are_valid(),
-    page_size <= max_page_size,
-}
-ensures {
-    result.items.all_match(query.filters),
-    result.items.all_visible_to(caller),
-    result.next_cursor > query.cursor,
-    no_duplicates_across_pages(query),
+> **Sketch only.** There is no function body here, so nothing is proved. The notation follows the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). `×` means "and", `⊎` means "or", `→` means "implies", `≡` means "equals", `≢` means "is not equal to" and `⊥` means "impossible".
+
+```rattle
+const MAX_PAGE: usize = 100;
+
+pub fn page(rows: &[u32], start: usize, size: usize) -> Vec<u32>
+    requires { size ≤ types.MAX_PAGE }
+    ensures { result ≡ take size (drop start rows.now) }
+{
+    // body not written
 }
 ```
 
-## What this proves, in plain English
+## What the real rule needs
 
-Offset paging over changing data cannot promise "exactly once." A cursor over a stable, total ordering can. And when visibility is part of the contract instead of a filter someone remembers to add, the forgotten-filter leak stops being possible on new query paths.
+- **Stored state:** none if the list is fixed. If rows are added while someone is paging, you need a stable order and a cursor that points to the last row seen.
+- **Atomic step:** none for one page. For a whole export, read from one snapshot.
 
-## Failure story
+## What this sketch aims at, and what it does not
+
+**If someone wrote the body and proved it, this code would promise:** a page is exactly the rows from the start position, in the same order, and never more than the maximum page size.
+
+**It would still not promise:** that a full walk over a changing table shows every row once. This sketch pages over one fixed list, which is the easy half. Permission filters have to be applied before the list gets here.
+
+## Failure story (made up, not a real company)
 
 An admin exports "all open tickets" by paging through search results. New tickets arrive during the export, offsets shift, and a handful of tickets never appear in any page. One of them is a billing complaint that sits unanswered for a week. The export looked complete. It just was not.
 
