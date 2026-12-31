@@ -57,7 +57,7 @@ pub fn final_price(subtotal: u32, discount: u32) -> u32
     ensures { result + discount ≡ subtotal }
 ```
 
-The types sit in the first line. `requires` holds one condition, `ensures` holds one condition, and there is no room to hide a wish. This is a sketch in the notation of the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md).
+The types sit in the first line. `requires` holds one condition, `ensures` holds one condition, and there is no room to hide a wish. This is a sketch in the notation of the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). More of them in [before and after](examples/before-after.md).
 
 ---
 
