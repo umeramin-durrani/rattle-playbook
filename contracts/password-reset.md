@@ -5,7 +5,7 @@ status: illustrative
 keywords: [rattle, contracts, password reset, tokens, expiry, single use]
 ---
 # Password Reset
-> Status: **Illustrative** — contract sketch for learning/spec work, not compiled or verified in Rattle. See [honest limits](../start-here/honest-limits.md).
+> Status: **Illustrative.** A sketch for learning and spec work. Not proved. See [honest limits](../start-here/honest-limits.md).
 
 ## The promise (PM brief)
 
@@ -22,29 +22,42 @@ The promise is simple. A reset link works once, for a short window, for the acco
 5. After a successful reset, existing sessions for that account are revoked, so a stolen session does not survive the password change.
 6. The "if this email exists, we sent a link" response is identical whether or not the account exists, so the form cannot be used to check who has an account.
 
-## Contract sketch — illustrative pseudocode in Rattle style
+## Contract sketch
 
-```rust
-requires {
-    token.was_issued_for(account),
-    token.unused,
-    now < token.expires_at,
+> **Sketch only.** There is no function body here, so nothing is proved. The notation follows the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). `×` means "and", `⊎` means "or", `→` means "implies", `≡` means "equals", `≢` means "is not equal to" and `⊥` means "impossible".
+
+```rattle
+#[derive(Drop)]
+pub struct ResetToken {
+    account: u32,
+    expires_at: u64,
+    is_used: bool,
 }
-ensures {
-    result.password_changed_for == account,
-    token.used,
-    account.other_reset_tokens.all_invalid,
-    account.sessions.all_revoked,
+
+pub fn redeem(token: &mut ResetToken, account: u32, clock: u64) -> bool
+    ensures fresh { result ≡ true → (token.old.is_used ≡ false × clock < token.old.expires_at) }
+    ensures right_account { result ≡ true → account ≡ token.old.account }
+    ensures spent { result ≡ true → token.new.is_used ≡ true }
+    ensures refused { result ≡ false → token.new.is_used ≡ token.old.is_used }
+    ensures reason { result ≡ false → (token.old.is_used ≡ true ⊎ token.old.expires_at ≤ clock ⊎ account ≢ token.old.account) }
+    ensures same_token { token.new.account ≡ token.old.account × token.new.expires_at ≡ token.old.expires_at }
+{
+    // body not written
 }
 ```
 
-And the rejection side matters just as much: if the token is used, expired, or issued for someone else, the ensured result is that no password changes at all.
+## What the real rule needs
 
-## What this proves, in plain English
+- **Stored state:** the token with its account, expiry time and used mark. A list of the account's other tokens and sessions, if those must stop working too.
+- **Atomic step:** mark the token used and change the password in one transaction. Two requests with the same token must not both read it as unused.
 
-There is no path where an old link quietly works a second time, and no path where resetting your password leaves an attacker's existing session alive. The two failures people actually get hurt by — link reuse and surviving sessions — are closed by the contract, not by someone remembering to add a check.
+## What this sketch aims at, and what it does not
 
-## Failure story
+**If someone wrote the body and proved it, this code would promise:** a yes means the token was unused, not expired and issued for this account, and that it is used now. A no means one of those was false, and it does not use the token up.
+
+**It would still not promise:** that older links and open sessions are closed. That is a second step with its own contract. It also says nothing about how hard the token is to guess.
+
+## Failure story (made up, not a real company)
 
 A support agent forwards a customer's reset email to a shared inbox to "help them faster". The customer resets their password and moves on. Months later, anyone with access to that shared inbox clicks the link and takes the account. Single use would have made the forwarded copy worthless the moment the customer finished.
 
