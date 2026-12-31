@@ -5,7 +5,7 @@ status: illustrative
 keywords: [rattle, contracts, audit log, append only, accountability]
 ---
 # Audit Log
-> Status: **Illustrative** — contract sketch for learning/spec work, not compiled or verified in Rattle. See [honest limits](../start-here/honest-limits.md).
+> Status: **Illustrative.** A sketch for learning and spec work. Not proved. See [honest limits](../start-here/honest-limits.md).
 
 ## The promise (PM brief)
 
@@ -22,32 +22,42 @@ The promise is simple. Every sensitive action writes an audit entry as part of t
 5. Failed attempts at sensitive actions are logged too, marked as failed, so probing is visible instead of invisible.
 6. Entries are ordered and tamper-evident enough that a removed entry leaves a detectable gap.
 
-## Contract sketch — illustrative pseudocode in Rattle style
+## Contract sketch
 
-```rust
-requires {
-    action.is_sensitive,
-    actor.is_authenticated,
+> **Sketch only.** There is no function body here, so nothing is proved. The notation follows the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). `×` means "and", `⊎` means "or", `→` means "implies", `≡` means "equals", `≢` means "is not equal to" and `⊥` means "impossible".
+
+```rattle
+#[derive(Drop)]
+pub struct Account {
+    limit: u32,
 }
-ensures {
-    result.action_applied == result.audit_entry_written,
-    result.audit_entry.actor == actor,
-    audit_log.entries.only_grew,
-    audit_log.previous_entries.unchanged,
+
+pub fn change_limit(account: &mut Account, log: &mut Vec<(u32, u32)>, actor: u32, new_limit: u32)
+    ensures changed { account.new.limit ≡ new_limit }
+    ensures recorded { log.new ≡ log.old ++ [ (actor, new_limit) ] }
+{
+    // body not written
 }
 ```
 
-## What this proves, in plain English
+## What the real rule needs
 
-"Who did this?" always has an answer, because the action and its record succeed or fail together. And the record can be trusted in an argument, because nobody — including your own admins — has a product path that rewrites history.
+- **Stored state:** the log itself, somewhere that only allows adding entries.
+- **Atomic step:** save the change and its log entry in one transaction.
 
-## Failure story
+## What this sketch aims at, and what it does not
 
-A finance tool lets support issue refunds. One refund path, added later for a new payment provider, forgets the audit call. A year of refunds through that provider has no actor attached. When a fraudulent refund surfaces, the team cannot tell a mistake from an inside job, and has to treat every refund in that window as suspect. Criterion 2 makes that class of bug impossible to ship quietly.
+**If someone wrote the body and proved it, this code would promise:** when this function returns, the limit has changed and one entry was added at the end of the log, with everything before it untouched.
+
+**It would still not promise:** that no other code changes the limit without the log, that an administrator cannot edit the log file, or that the actor passed in is the real one.
+
+## Failure story (made up, not a real company)
+
+A finance tool lets support issue refunds. One refund path, added later for a new payment provider, forgets the audit call. A year of refunds through that provider has no actor attached. When a fraudulent refund surfaces, the team cannot tell a mistake from an inside job, and has to treat every refund in that window as suspect. Criterion 2 is the rule that path broke.
 
 ## Honest limits
 
-An audit log proves what the system recorded, not what really happened in the world. It does not stop a privileged attacker with direct database access — that needs infrastructure controls outside this contract. It also says nothing about retention: how long entries are kept, and who may read them, are policy decisions the spec must state.
+An audit log shows what the system recorded, not what really happened in the world. It does not stop a privileged attacker with direct database access — that needs infrastructure controls outside this contract. It also says nothing about retention: how long entries are kept, and who may read them, are policy decisions the spec must state.
 
 ## Related templates
 
