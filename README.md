@@ -6,15 +6,29 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Status: Illustrative](https://img.shields.io/badge/Status-Illustrative-orange)](start-here/honest-limits.md) [![Affiliation: Unofficial](https://img.shields.io/badge/Affiliation-Unofficial-gray)](#) [![Platform: x86-64 Linux](https://img.shields.io/badge/Platform-x86--64_Linux-lightgrey)](#)
 
-> **Honesty box:** This playbook is **unofficial and illustrative**. It is not affiliated with Anthropic. The templates are spec sketches for learning and discussion. They are not valid Rattle code, none of them has been compiled or proved, and they should not be copied into a codebase as contracts. Where a page describes a rule, read it as the goal a real implementation would have to meet, not as something the sketch already guarantees. Always check the [official Rattle repo](https://github.com/anthropics/rattle) for the current state of the language and the real syntax.
+I am Umer, an AI technical project manager in Karachi, Pakistan. When Anthropic released Rattle in December 2026 I wanted to know one thing. Can a product rule like "a refund can never be bigger than the payment" become something a machine checks?
+
+This is my notebook from that question, open for anyone. It has 21 product rules written as contract sketches, an agent skill that turns a spec into a first draft, and guides in plain English for people who do not write compilers.
+
+> **Honesty box**
+>
+> This is my own project. Anthropic did not make it, check it or approve it.
+>
+> The 21 templates are sketches. **None of them is proved.** Read each one as the promise a real program would have to keep, not as a promise this page keeps for you. Please do not paste them into a product.
+>
+> I got this wrong at first. My early pages said a small sketch could rule out double charges. It could not, and a list maintainer told me so. I am rewriting every template, a few each day. The new ones say what the code would promise, what it would not, and what has to be stored to make the real rule true.
+>
+> If you find a line that claims too much, [open an issue](https://github.com/umeramin-durrani/rattle-playbook/issues). I will fix it and say so in the [changelog](CHANGELOG.md).
 
 ---
 
 ## What is Rattle
 
-Rattle is Anthropic's research-preview language: a Rust-like, dependently-typed system where you write `requires` / `ensures` contracts in AnTT, write `.rt` files with `specs/` and `proofs/` alongside, and build with Bazel. It targets x86-64 Linux. The compiler requires 4-6 hours and 32 GiB RAM. It has known gaps and is not security audited.
+Rattle is a programming language from Anthropic that looks a lot like Rust. You write what a function needs in `requires` and what it promises in `ensures`. When you build with proofs on, the build fails unless those promises are proved. The proofs are written in AnTT, the proof assistant that comes with it.
 
-If you have never seen a contract before, start [here](start-here/what-is-rattle.md).
+It is a research preview. Anthropic says it is not maintained, not security audited and has known holes. It makes programs for x86-64 Linux only. Building the compiler from source takes four to six hours on 12 cores and 32 GiB of memory. The [official repository](https://github.com/anthropics/rattle) is always the final word.
+
+New to contracts? Start [here](start-here/what-is-rattle.md).
 
 ---
 
