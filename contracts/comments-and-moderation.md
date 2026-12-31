@@ -5,7 +5,7 @@ status: illustrative
 keywords: [rattle, contracts, comments, moderation, community]
 ---
 # Comments and Moderation
-> Status: **Illustrative** — contract sketch for learning/spec work, not compiled or verified in Rattle. See [honest limits](../start-here/honest-limits.md).
+> Status: **Illustrative.** A sketch for learning and spec work. Not proved. See [honest limits](../start-here/honest-limits.md).
 
 ## The promise (PM brief)
 
@@ -21,25 +21,38 @@ The promise is simple. Removed means removed everywhere a reader can see it, and
 4. Every moderation action records who did it, when, and why.
 5. Editing a comment never changes its author or its original posting time.
 
-## Contract sketch — illustrative pseudocode in Rattle style
+## Contract sketch
 
-```rust
-requires {
-    actor.role == Moderator || actor.role == Admin || actor.id == comment.author_id,
-    comment.state == Visible,
+> **Sketch only.** There is no function body here, so nothing is proved. The notation follows the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). `×` means "and", `⊎` means "or", `→` means "implies", `≡` means "equals", `≢` means "is not equal to" and `⊥` means "impossible".
+
+```rattle
+#[derive(Drop)]
+pub struct Comment {
+    author: u32,
+    is_removed: bool,
 }
-ensures {
-    result.state == Removed,
-    removed_comments_are_not_publicly_visible(),
-    moderation_log_contains(actor, comment, reason),
+
+pub fn remove(comment: &mut Comment, actor: u32, is_moderator: bool) -> bool
+    ensures removed { result ≡ true → ((is_moderator ≡ true ⊎ actor ≡ comment.old.author) × comment.new.is_removed ≡ true) }
+    ensures refused { result ≡ false → (is_moderator ≡ false × actor ≢ comment.old.author × comment.new.is_removed ≡ comment.old.is_removed) }
+    ensures same_author { comment.new.author ≡ comment.old.author }
+{
+    // body not written
 }
 ```
 
-## What this proves, in plain English
+## What the real rule needs
 
-Removal is one rule applied everywhere, not a filter someone remembered to add to one page. Permission checks live in the contract, so a new surface like a digest or an API cannot accidentally leak removed content.
+- **Stored state:** the removed mark on each comment, and a log entry for each moderation action.
+- **Atomic step:** set the mark and write the log entry together.
 
-## Failure story
+## What this sketch aims at, and what it does not
+
+**If someone wrote the body and proved it, this code would promise:** a removal that says yes came from a moderator or the author and sets the mark, a refusal means the person was neither and changes nothing, and the author never changes.
+
+**It would still not promise:** that search, the digest and the profile page respect the mark. Each place that shows comments has to read them through one function that hides removed ones. [Soft delete](soft-delete-and-restore.md) sketches that function.
+
+## Failure story (made up, not a real company)
 
 A team adds a weekly email digest that pulls top comments. Nobody tells the digest query about removed comments. Harmful content that moderators already handled lands in thousands of inboxes, with the platform logo on top.
 
