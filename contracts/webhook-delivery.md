@@ -5,7 +5,7 @@ status: illustrative
 keywords: [rattle, contracts, webhooks, delivery, retries, idempotency]
 ---
 # Webhook Delivery
-> Status: **Illustrative** — contract sketch for learning/spec work, not compiled or verified in Rattle. See [honest limits](../start-here/honest-limits.md).
+> Status: **Illustrative.** A sketch for learning and spec work. Not proved. See [honest limits](../start-here/honest-limits.md).
 
 ## The promise (PM brief)
 
@@ -21,26 +21,49 @@ The promise is simple. Every event is delivered at least once, carries a stable 
 4. Events for the same resource are delivered in the order they happened, or the payload carries a sequence number so the receiver can reorder.
 5. Every payload is signed, and the signature covers the exact bytes sent, so a tampered or replayed payload is detectable.
 
-## Contract sketch — illustrative pseudocode in Rattle style
+## Contract sketch
 
-```rust
-requires {
-    event.id.is_stable(),
-    endpoint.is_registered(),
+> **Sketch only.** There is no function body here, so nothing is proved. The notation follows the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). `×` means "and", `⊎` means "or", `→` means "implies", `≡` means "equals", `≢` means "is not equal to" and `⊥` means "impossible".
+
+```rattle
+#[derive(Drop)]
+pub enum Delivery {
+    Waiting,
+    Delivered,
+    Parked,
 }
-ensures {
-    result.attempts <= retry_limit,
-    result.delivered || result.state == DeadLetter,
-    result.event_id == event.id,
-    payload_is_signed(result.bytes),
+
+#[derive(Drop)]
+pub struct Event {
+    id: u64,
+    attempts: u32,
+    state: Delivery,
+}
+
+pub fn record_attempt(event: &mut Event, worked: bool, limit: u32)
+    requires { event.old.attempts < limit }
+    ensures same_id { event.new.id ≡ event.old.id }
+    ensures counted { event.new.attempts ≡ event.old.attempts + 1 }
+    ensures delivered { worked ≡ true → event.new.state ≡ types.Delivered }
+    ensures waiting { worked ≡ false → event.new.attempts < limit → event.new.state ≡ types.Waiting }
+    ensures parked { worked ≡ false → event.new.attempts ≡ limit → event.new.state ≡ types.Parked }
+{
+    // body not written
 }
 ```
 
-## What this proves, in plain English
+## What the real rule needs
 
-No path through the delivery code can drop an event on the floor. It either lands, or it ends in a visible dead-letter state. And because the ID is stable, a receiver that deduplicates on ID can safely get the same event twice without acting twice.
+- **Stored state:** one row per event with its ID, the number of attempts and its state.
+- **Atomic step:** save the event in the same transaction as the thing it reports. Otherwise a crash between the two loses the event before the first attempt.
 
-## Failure story
+## What this sketch aims at, and what it does not
+
+**If someone wrote the body and proved it, this code would promise:** each attempt keeps the same ID and adds one to the count, a success marks the event delivered, a failure before the last attempt leaves it waiting, and a failure on the last attempt parks it for a human.
+
+**It would still not promise:** that the retry job runs, that the receiver handles the event once, or that the event was saved at all. Signing needs its own contract.
+
+## Failure story (made up, not a real company)
 
 A billing platform retries a "subscription renewed" webhook after a timeout. The receiver had actually processed the first attempt, so the retry extends the subscription a second time. Nobody notices until a customer asks why they got two free months. A stable event ID plus receiver-side deduplication would have made the retry harmless.
 
