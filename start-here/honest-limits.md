@@ -8,21 +8,21 @@ Released 17 December 2026. Research preview means it works for demonstration and
 
 ## Not maintained, not accepting contributions
 
-The Rattle compiler is not under active maintenance. Issues are not being triaged. Pull requests are not being reviewed or merged. If you find a bug, you cannot fix it upstream. If you need a feature, you cannot add it.
+Anthropic's README says it in one line: not maintained and not accepting contributions. So plan as if a bug you find will not be fixed upstream. Independent forks exist, and they are not Anthropic's.
 
-This matters. Every open-source project you use for production depends on some combination of maintenance velocity and community responsiveness. Rattle has neither right now.
+This matters. Every open-source project you use for production depends on some combination of maintenance velocity and community responsiveness. The official repository offers neither right now.
 
 ## Not security audited, known holes
 
-Rattle has not undergone a third-party security audit. The compiler itself has known holes — places where the proof system can be circumvented or where the type system does not enforce what it claims to enforce. Using Rattle to verify security-critical properties means trusting un-audited proof machinery.
+The official README says Rattle is not security audited, and that both Rattle and AnTT have known holes. The [threat model](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md) lists them, along with everything you have to trust. One example: the step that reads your source code is trusted, not proved.
 
 ## Platform constraint
 
-x86-64 Linux only. No macOS, no Windows, no ARM. If your team runs a different platform, Rattle does not run.
+The official version targets x86-64 Linux only. Community projects are working on other systems.
 
 ## Build cost
 
-A full Rattle compiler build takes four to six hours and requires thirty-two gigabytes of RAM. Incremental builds are not documented as a reliable workflow. If your CI budget is tight, this is a hard constraint.
+The official docs ask for four to six hours on 12 cores and 32 GiB of memory to build the compiler. That happens once. Using it asks for 16 GiB. People have reported builds with far less memory, and there are unofficial prebuilt compilers. If you use one, you also trust whoever made it.
 
 ## What proof does NOT cover
 
@@ -32,6 +32,8 @@ A common misunderstanding: proving a contract correct does not prove the system 
 - **Hardware behavior** — proofs operate at the software level. They do not cover CPU errata, memory corruption from faulty hardware, or side-channel leaks through cache timing.
 - **Environment assumptions** — proofs assume the runtime behaves as specified. If the operating system, runtime, or hardware violates those assumptions, the proof does not hold.
 - **Contract completeness** — you can only prove what you write contracts for. Unspecified behavior is unproven behavior.
+- **Running out of room** — a proved program can still stop because it ran out of stack or memory.
+- **Other programs** — a contract covers this program. It does not cover the database, the payment provider or a second server.
 
 ## Decision rule
 
