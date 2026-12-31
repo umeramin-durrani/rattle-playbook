@@ -1,34 +1,38 @@
 # What Is Rattle
 
-Rattle is Anthropic's verified programming language. It looks like Rust — same curly braces, similar module system — but underneath, it uses dependent types and machine-checked contracts to prove your code correct, not just type-safe.
+Rattle is a programming language from Anthropic for writing code whose promises are checked by a machine. It looks like Rust, with the same curly braces, ownership and borrowing. The difference is that where the types cannot show that code is safe, Rattle asks for a proof.
 
 Released 17 December 2026, Apache-2.0, research preview only.
 
 ## The core idea, in plain English
 
-Every Rattle function carries a contract. Two keywords — `requires` and `ensures` — state preconditions and postconditions in AnTT, Anthropic's theorem-proving language. The compiler proves your contracts at build time. If it cannot prove them, the build fails. No runtime checks, no "we think this works" — the machine has verified it.
+A Rattle function can carry a contract. `requires` says what must be true before the call. `ensures` says what will be true if the function returns. A build with proofs on fails unless every proof checks. Nothing in the contract runs while your program runs.
 
-Here is a real contract shape for a payment transfer:
+A function without a contract is allowed too. Then Rattle still checks that it is memory safe, but it may stop with an error, run forever or give the wrong answer.
+
+This is the `max` example from the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md):
 
 ```rattle
-fn transfer(from: Account, to: Account, amount: U256) -> Result<TransferError>
-  requires from.balance >= amount
-  ensures if result.is_ok()
-    then to.balance == to.balance_old + amount
+#[total]
+pub fn max(x: u8, y: u8) -> u8
+    ensures { result ≡ specs.larger x y }
+{
+    if x < y { y } else { x }
+}
 ```
 
-This says: the sender must have enough balance, and if the transfer succeeds, the receiver's balance increases by exactly `amount`. The compiler proves both. If you later change the transfer logic and break the proof, the build breaks — you catch it before anyone sees the bug.
+Read it as "the result equals the larger of x and y". The word `larger` is not built in. The author defines it in the `specs/` folder, because a contract cannot call normal Rattle functions. `#[total]` adds that the function does not panic and does finish.
 
 ## What you write in Rattle
 
-- **`.rt` files** — source code with embedded contracts
-- **`specs/`** — contract function definitions
-- **`proofs/`** — hand-written or auto-generated proofs
-- **Bazel targets** — build system, because Rattle's compiler needs serious resources
+- **`src/`** holds the code and its contracts, in `.rt` files
+- **`specs/`** holds the definitions that contracts use, written in AnTT
+- **`proofs/`** holds the proofs, also in AnTT. For small functions one line that turns on an automatic tactic can be enough
+- **`BUILD.bazel`** tells the Bazel build tool what to build
 
 ## What "research preview" actually means
 
-Rattle works. People have written verified code in it. But it is not maintained, not accepting contributions, and has not been security audited. Known holes exist. It compiles on x86-64 Linux only, and a full build can take four to six hours with thirty-two gigabytes of RAM.
+People have written proved programs in it. Anthropic also says it is not maintained, not accepting contributions and not security audited, and it lists known holes. It targets x86-64 Linux only. Building the compiler takes four to six hours on 12 cores with 32 GiB of memory. After that, checking a small program is much faster.
 
 That matters when you are deciding whether to invest time in learning it. Read [honest-limits.md](./honest-limits.md) before treating Rattle as anything more than an early signal of where verified software is heading.
 
@@ -41,7 +45,7 @@ If you are making a bet on where software correctness is going — Rattle is one
 ## Where to go next
 
 - [honest-limits.md](./honest-limits.md) — what Rattle cannot prove, and what that costs you
-- [../contracts/README.md](../contracts/README.md) — full reference for `requires`, `ensures`, invariants, and AnTT
+- [../contracts/README.md](../contracts/README.md) — how to read a template, and the full list
 - [../contracts/](../contracts/) — illustrative contract templates (not verified — use as starting points only)
 - [rattle-in-10-minutes.md](./rattle-in-10-minutes.md) — a guided walkthrough
 
