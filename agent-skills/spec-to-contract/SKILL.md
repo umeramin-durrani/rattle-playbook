@@ -29,7 +29,7 @@ When to use: someone on your team wrote a spec, story, or acceptance criteria an
 
 ## Output template
 
-```markdown
+````markdown
 # Contract draft: [feature name]
 
 ## Promise
@@ -38,16 +38,25 @@ When to use: someone on your team wrote a spec, story, or acceptance criteria an
 ## Invariant
 [One sentence]
 
-## Requires
-- `requires` line 1
-- `requires` line 2
+## Contract sketch
+```rattle
+pub fn name(input: Type) -> Type
+    requires { one condition }
+    ensures { one condition }
+```
 
-## Ensures
-- `ensures` line 1
-- `ensures` line 2
+## Words the clauses use
+[Each `specs.` name, in plain English]
 
-## What this sketch is aiming at
+## Stored state and atomic step
+- Stored state: [what must be saved between calls]
+- Atomic step: [what must happen together]
+
+## What it aims at
 [Plain English, no stronger than the sketch]
+
+## What it does not promise
+[Other calls, other servers, outside providers, wrong input]
 
 ## Failure story
 [What goes wrong without this contract]
@@ -58,11 +67,14 @@ When to use: someone on your team wrote a spec, story, or acceptance criteria an
 
 ## Limits
 Illustrative draft. Not verified Rattle code. See official skills/rattle and skills/antt for syntax.
-```
+````
 
 ## Rules
 
 - Never claim verified syntax.
+- If the function can say no, state when a no is allowed. Code that always says no must break the contract.
+- State what must not change, on a yes as well as on a no.
+- Clauses cannot call Rattle functions. Any word the language does not know has to be defined in `specs/`.
 - Never invent CLI commands or API shapes.
 - Inputs go in the signature. `requires` and `ensures` hold conditions only, never a list of typed inputs.
 - Match every claim to the scope of the sketch. A single-call contract cannot rule out what a second call does. Words like "proves", "rules out", "eliminates" and "guarantees" are only for code that has actually been compiled and proved, which a draft from this skill has not.
@@ -72,18 +84,26 @@ Illustrative draft. Not verified Rattle code. See official skills/rattle and ski
 
 ## Example mini run — booking a session
 
-**Input:** "Users can book a 30-minute slot."
+**Input:** "Users can book a 30 minute slot."
 
-**Promise:** "A user can reserve one 30-minute slot at a time."
+**Promise:** "A slot that is already taken cannot be confirmed again."
 
-**Invariant:** "No two confirmed bookings share the same time slot."
+**Contract sketch:**
 
-**Requires:** `requires user.has_account == true && slot.is_open == true`
+```rattle
+pub fn confirm(taken: &mut Vec<u32>, slot: u32) -> bool
+    ensures confirmed { result ≡ true → (specs.IsNew slot taken.old × taken.new ≡ taken.old ++ [ slot ]) }
+    ensures refused { result ≡ false → ((specs.IsNew slot taken.old → ⊥) × taken.new ≡ taken.old) }
+```
 
-**Ensures:** `ensures booking.confirmed == true && conflicts(booking, existing_bookings) == false`
+**Words the clauses use:** `specs.IsNew slot list` means the slot is nowhere in the list. [Notifications](../../contracts/notifications.md) shows how to define it.
 
-**What this proves:** You cannot confirm a booking that overlaps another confirmed booking.
+**Stored state:** the list of taken slots. **Atomic step:** check the list and add the slot together.
 
-**Failure story:** Two users click "book" for the same slot in the same second. Without the invariant, both succeed and someone gets double-booked.
+**What it aims at:** a yes means the slot was free in this list and is taken now. A no means it was already taken. `⊥` means "impossible", so the clause for no says the slot cannot be new.
 
-**Open questions:** What counts as "same slot" — exact 30-min window or any overlap? Who cancels if both hit confirm simultaneously?
+**What it does not promise:** that two servers with two copies of the list agree. The database has to refuse the second booking.
+
+**Failure story:** Two people click "book" for the same slot in the same second. Both servers read the slot as free, and both say yes.
+
+**Open questions:** Can slots overlap, or are they fixed half hours? Who can cancel, and when is the slot free again?
