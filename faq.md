@@ -6,7 +6,7 @@ No. This playbook is written and maintained by Umer Amin Durrani independently. 
 
 **Are the templates verified?**
 
-No. Every template is labeled Illustrative. They have not been compiled against the Rattle compiler. They follow the documented shape of AnTT contracts, but Rattle is a research preview with known gaps, so syntax and semantics may shift.
+No. Every template is labeled Illustrative. They have not been compiled against the Rattle compiler. They have no function body, so there is nothing to prove yet. The older sketches used a made up shape, with inputs listed inside `requires`. I am moving every template to the notation of the official guide. Rattle is a research preview, so that notation can change too.
 
 **Can I use these in production?**
 
@@ -14,23 +14,23 @@ No. Not yet. Read [start-here/honest-limits.md](start-here/honest-limits.md) for
 
 **Do I need to compile Rattle to use this playbook?**
 
-No. The playbook is markdown. You read it, adapt the patterns, and write your own contracts. Compiling Rattle is a separate step that requires x86-64 Linux, Bazel, 4-6 hours, and 32 GiB RAM per the official docs.
+No. The playbook is markdown. You read it, adapt the patterns, and write your own contracts. Building the compiler from source needs x86-64 Linux and, by the official docs, four to six hours on 12 cores with 32 GiB of memory. Using a finished compiler needs 16 GiB.
 
 **I am a PM. Why should I care about Rattle?**
 
-Because the contracts in this playbook give you a shared language with your engineering team. Instead of writing acceptance criteria that get debated in a meeting, you write a `requires` / `ensures` pair that the compiler can check. The for-pms guide walks through the translation.
+Because the contracts in this playbook give you a shared language with your engineering team. Writing a rule as `requires` and `ensures` shows you what the rule forgot to say. That helps even if nobody on your team ever builds Rattle. The for-pms guide walks through the translation.
 
 **How is this different from writing tests?**
 
-Tests check one input. Contracts check all inputs. A unit test says "this case passes." A contract says "no case can fail this way." Tests are necessary. Contracts are complementary. The playbook covers how both fit together in the Rattle model.
+A test checks the inputs you thought of. A proved contract covers every input its `requires` allows. An unproved contract, like the ones here, covers nothing yet. You still need tests, because a contract can be true and still say too little.
 
 **How does this compare to Rust?**
 
-Rust gives you memory safety through the borrow checker at compile time. Rattle goes further: it checks functional properties — that a function actually does what its spec promises — through dependent types. Rust guarantees you will not segfault. Rattle guarantees you will not have the wrong logic. They can be used together.
+Rust gives you memory safety through the borrow checker at compile time. Rattle can also prove that a function does what its contract says. That is not the same as having the right logic. If the contract is wrong or leaves something out, the proof is still happy. A proved program can also still run out of memory or stack.
 
 **What is the agent skill in this repo?**
 
-The agent skill (`skills/rattle/spec-to-contract/SKILL.md`) is a structured prompt that teaches Claude how to read a plain-language spec and produce a Rattle contract. It is modeled on the official `skills/rattle` and `skills/antt` from the anthropics/rattle repository but adapted for this playbook's illustrative context.
+The agent skill (`agent-skills/spec-to-contract/SKILL.md`) is a structured prompt that teaches Claude how to read a plain-language spec and write a first contract draft with a list of open questions. It does not replace the official `skills/rattle` and `skills/antt`.
 
 **What license covers this repo?**
 
@@ -38,4 +38,4 @@ The playbook text and templates are MIT. The upstream Rattle project is Apache-2
 
 **Can I contribute?**
 
-Yes. See [CONTRIBUTING.md](CONTRIBUTING.md). Factual corrections and new illustrative templates are welcome. Verified templates are not possible until Rattle itself stabilizes.
+Yes. See [CONTRIBUTING.md](CONTRIBUTING.md). Factual corrections and new illustrative templates are welcome. A template with a real body and a proof is even more welcome, if you include the exact compiler, the command and the output.
