@@ -39,42 +39,46 @@ New to contracts? Start [here](start-here/what-is-rattle.md).
 | Who you are | Start here | What you get |
 |-------------|-----------|--------------|
 | **Everyone** | [what-is-rattle.md](start-here/what-is-rattle.md) | Mental model, vocabulary, honest limits |
-| **Product Managers** | [for-pms/spec-to-contract.md](for-pms/spec-to-contract.md) | Turn acceptance criteria into AnTT contracts |
-| **AI Builders** | [agent-skills/spec-to-contract/SKILL.md](agent-skills/spec-to-contract/SKILL.md) | Structured skill for Claude to generate Rattle contracts |
+| **Product Managers** | [for-pms/spec-to-contract.md](for-pms/spec-to-contract.md) | Turn acceptance criteria into contract sketches |
+| **AI Builders** | [agent-skills/spec-to-contract/SKILL.md](agent-skills/spec-to-contract/SKILL.md) | A skill that drafts a contract and lists what is still undecided |
 
 ---
 
 ## Before and after
 
-A spec sentence becomes a contract.
+**Before:** "A discount can never make the price go below zero."
 
-![Before and after: from natural language spec to Rattle contract](visuals/before-after.png)
+**After:**
 
-*Before: "No double booking for the same resource."*
-*After: `ensures result.conflicts.is_empty()` — one line that states the rule precisely (illustrative sketch).*
+```rattle
+#[total]
+pub fn final_price(subtotal: u32, discount: u32) -> u32
+    requires { discount ≤ subtotal }
+    ensures { result + discount ≡ subtotal }
+```
+
+The types sit in the first line. `requires` holds one condition, `ensures` holds one condition, and there is no room to hide a wish. This is a sketch in the notation of the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md).
 
 ---
 
-## Template grid
+## The 21 templates
 
-![Anatomy of a contract template: PM brief, acceptance criteria, contract, what this proves, status](visuals/contract-anatomy.png)
+Every template has the product story, the rules in plain words and a contract sketch. The middle column is the goal, not a result. I am moving them all to [one format](contracts/README.md#the-sketch-format) this week, so some still show an older shape.
 
-Each contract below is a **markdown illustration**. None is valid, compiled Rattle. They follow the same structure so you can see patterns across domains, and the invariant column states the goal each sketch is aiming at, not a proven result.
-
-| Contract file | Invariant | Status |
+| Template | The rule it aims at | Status |
 |---------------|-----------|--------|
-| [payments-and-refunds.md](contracts/payments-and-refunds.md) | A payment and its refund must not both succeed without a state transition | Illustrative |
+| [payments-and-refunds.md](contracts/payments-and-refunds.md) | Refunds never add up to more than was captured | Illustrative |
 | [booking-no-double-book.md](contracts/booking-no-double-book.md) | The same resource must not hold overlapping reservations | Illustrative |
-| [permissions-and-roles.md](contracts/permissions-and-roles.md) | Every operation checks the caller's role before execution | Illustrative |
+| [permissions-and-roles.md](contracts/permissions-and-roles.md) | Only an admin can change a role | Illustrative |
 | [ai-agent-guardrails.md](contracts/ai-agent-guardrails.md) | Agent actions stay within the policy envelope defined by the principal | Illustrative |
 | [inventory-and-stock.md](contracts/inventory-and-stock.md) | Available stock never goes below zero after a transaction | Illustrative |
 | [pricing-and-discounts.md](contracts/pricing-and-discounts.md) | Final price equals base minus applicable discounts, never negative | Illustrative |
-| [api-request-response.md](contracts/api-request-response.md) | Every response shape matches the declared schema for its status code | Illustrative |
-| [data-pipeline-invariants.md](contracts/data-pipeline-invariants.md) | Records lost between stages are zero at steady state | Illustrative |
+| [api-request-response.md](contracts/api-request-response.md) | A 200 always has a body and the right version | Illustrative |
+| [data-pipeline-invariants.md](contracts/data-pipeline-invariants.md) | Every row in scope arrives, and nothing else does | Illustrative |
 | [auth-and-sessions.md](contracts/auth-and-sessions.md) | A session cannot be used after its expiry timestamp | Illustrative |
 | [rate-limiting.md](contracts/rate-limiting.md) | Requests exceeding the window budget are rejected before processing | Illustrative |
 | [file-upload.md](contracts/file-upload.md) | Uploaded bytes never exceed the declared size limit | Illustrative |
-| [notifications.md](contracts/notifications.md) | Every event that matches a subscription fires exactly one notification | Illustrative |
+| [notifications.md](contracts/notifications.md) | An event is recorded for sending at most once | Illustrative |
 | [subscriptions-and-renewals.md](contracts/subscriptions-and-renewals.md) | A cancelled subscription never renews or charges again | Illustrative |
 | [orders-and-fulfillment.md](contracts/orders-and-fulfillment.md) | An order is never delivered before everything shipped | Illustrative |
 | [comments-and-moderation.md](contracts/comments-and-moderation.md) | Removed comments stay removed on every surface | Illustrative |
@@ -87,13 +91,11 @@ Each contract below is a **markdown illustration**. None is valid, compiled Ratt
 
 ---
 
-## Agent skills
+## Agent skill
 
-Two skills ship in this repo, modeled on the official `skills/rattle` and `skills/antt` from the [anthropics/rattle](https://github.com/anthropics/rattle) repository. They give Claude a structured way to generate Rattle specs and AnTT proofs from natural-language requirements.
+One skill ships in this repo. It helps an agent turn a product spec into a first contract draft and a list of open questions. It does not write proofs. For real Rattle, load the two official skills, `skills/rattle` and `skills/antt`, from [anthropics/rattle](https://github.com/anthropics/rattle) first.
 
-- [skills/rattle/SKILL.md](agent-skills/spec-to-contract/SKILL.md) — spec-to-contract skill
-
-These are illustrative adaptations, not mirrors of the official skill definitions.
+- [spec-to-contract](agent-skills/spec-to-contract/SKILL.md)
 
 ---
 
@@ -111,7 +113,7 @@ Before you copy any template into production, read [start-here/honest-limits.md]
 
 ## Author
 
-Umer Amin Durrani — AI Technical PM.
+Umer Amin Durrani, AI Technical PM, Karachi, Pakistan.
 
 - Website: [umer-amin.vercel.app](https://umer-amin.vercel.app)
 - DEV: [dev.to/umeramindurrani](https://dev.to/umeramindurrani)
@@ -124,7 +126,7 @@ If this playbook saved you time, [star the repo](https://github.com/umeramin-dur
 
 ## Links
 
-- [Contributing](CONTRIBUTING.md) — how to suggest corrections or new templates
-- [Roadmap](ROADMAP.md) — where this is heading
-- [License](LICENSE) — MIT for this playbook
-- [Attribution](ATTRIBUTION.md) — upstream credits and Apache-2.0 notice
+- [Contributing](CONTRIBUTING.md): how to suggest corrections or new templates
+- [Roadmap](ROADMAP.md): where this is heading
+- [License](LICENSE): MIT for this playbook
+- [Attribution](ATTRIBUTION.md): upstream credits and Apache-2.0 notice
