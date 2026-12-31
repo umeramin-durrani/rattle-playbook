@@ -5,7 +5,7 @@ status: illustrative
 keywords: [rattle, contracts, cart, checkout, totals, price changes]
 ---
 # Cart and Checkout
-> Status: **Illustrative** — contract sketch for learning/spec work, not compiled or verified in Rattle. See [honest limits](../start-here/honest-limits.md).
+> Status: **Illustrative.** A sketch for learning and spec work. Not proved. See [honest limits](../start-here/honest-limits.md).
 
 ## The promise (PM brief)
 
@@ -22,28 +22,56 @@ The promise is simple. The amount charged is always recomputed on the server fro
 5. Submitting checkout twice — double click, retry, refreshed page — creates one order and one charge, not two.
 6. Taxes and shipping are part of the confirmed total, not added after the customer agrees to pay.
 
-## Contract sketch — illustrative pseudocode in Rattle style
+## Contract sketch
 
-```rust
-requires {
-    cart.items.all_available_or_flagged,
-    customer.confirmed_total == server_total(cart),
+> **Sketch only.** There is no function body here, so nothing is proved. The notation follows the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). `×` means "and", `⊎` means "or", `→` means "implies", `≡` means "equals", `≢` means "is not equal to" and `⊥` means "impossible".
+
+```rattle
+#[derive(Drop)]
+pub struct Line {
+    price: u32,
+    quantity: u32,
 }
-ensures {
-    result.charged == server_total(cart),
-    result.order.total == result.charged,
-    result.receipt.total == result.charged,
-    result.orders_created == 1,
+
+#[derive(Drop)]
+pub struct Order {
+    charged: u64,
+    receipt: u64,
+}
+
+pub fn checkout(lines: &[Line], total_shown: u64) -> Option<Order>
+    ensures sold { (order : types.Order) → result ≡ Some order → (order.charged ≡ specs.total lines.now × order.charged ≡ total_shown × order.receipt ≡ order.charged) }
+    ensures refused { result ≡ None → specs.total lines.now ≢ total_shown }
+{
+    // body not written
 }
 ```
 
-## What this proves, in plain English
+The clause uses a word that Rattle does not know. A real crate would define it in `specs/Lib.antt`, where `CRATE` is the crate's name:
 
-No path charges a stale price, a client-supplied price, or a price the customer never saw. And the three numbers a customer can compare — screen, card, receipt — cannot drift apart, because the contract forces them to be one number.
+```antt
+from Rattle.CRATE.types use Line
+from RattleGenerated.Prelude use List, [], ℕ, ◌*◌, ◌+◌, ◌∷◌
 
-## Failure story
+abbrev pub total : List Line → ℕ
+total [] = 0
+total (line ∷ rest) = line.price * line.quantity + total rest
+```
 
-A store runs a weekend sale. The cart page caches the sale price, the sale ends Sunday night, and Monday checkouts charge the sale price while the receipt prints the regular price. Finance finds the gap at month end, across thousands of orders. Recomputing at checkout and confirming the confirmed total would have made the two numbers incapable of disagreeing.
+## What the real rule needs
+
+- **Stored state:** one saved order for each checkout attempt, with an ID the browser sends again on a retry.
+- **Atomic step:** save the order and its ID before the card is charged, with a uniqueness rule on the ID.
+
+## What this sketch aims at, and what it does not
+
+**If someone wrote the body and proved it, this code would promise:** if there is an order, the amount charged and the receipt equal the total worked out from these lines, and that is the total the customer was shown. If there is no order, the two totals were different.
+
+**It would still not promise:** that a double click makes one order. One call cannot know about another call. It also does not check stock, tax or whether the line prices are today's prices.
+
+## Failure story (made up, not a real company)
+
+A store runs a weekend sale. The cart page caches the sale price, the sale ends Sunday night, and Monday checkouts charge the sale price while the receipt prints the regular price. Finance finds the gap at month end, across thousands of orders. One computed number used for both would have closed the gap.
 
 ## Honest limits
 
