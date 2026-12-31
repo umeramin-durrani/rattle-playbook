@@ -1,6 +1,6 @@
 # Failure Stories
 
-Five illustrative scenarios. Each one shows a hidden rule breaking, the contract class that would have caught it, and the lesson. No real companies — these are pattern stories.
+Five made up stories. Each one shows a hidden rule breaking, the condition worth writing down, and what a contract alone would not have fixed. No real companies.
 
 ---
 
@@ -10,13 +10,11 @@ Five illustrative scenarios. Each one shows a hidden rule breaking, the contract
 
 **Hidden rule:** A charge must be idempotent — the same request must not create a second charge if one already exists.
 
-**Contract class that would have caught it:**
-```
-requires charge.idempotency_key == previous_charge.idempotency_key
-  => charge.amount == 0
-```
+**The condition worth writing down:** a retry with the same key returns the first result and does not charge again.
 
-**Lesson:** Timeouts are not failures — they are ambiguous states. The contract must decide for you.
+**What a contract alone would not fix:** The key has to be saved before the card is touched. One contract on one call cannot do this alone.
+
+**Lesson:** A timeout is not a failure. It means you do not know. Decide in advance what happens then.
 
 See template: [payments-and-refunds](../contracts/payments-and-refunds.md)
 
@@ -28,13 +26,11 @@ See template: [payments-and-refunds](../contracts/payments-and-refunds.md)
 
 **Hidden rule:** Booking confirmation must check the slot's current state, not just the slot's state at page load time.
 
-**Contract class that would have caught it:**
-```
-requires slot.is_open == true  (evaluated at confirmation time, not page-load time)
-ensures booking.confirmed == true => slot.is_open == false
-```
+**The condition worth writing down:** a yes means the slot was free in the list we just checked, and it is taken now.
 
-**Lesson:** If your contract reads state from a cached snapshot, you have not proven anything.
+**What a contract alone would not fix:** The check and the write have to be one step in the database.
+
+**Lesson:** If you check an old copy, you checked the wrong thing.
 
 See template: [booking-no-double-book](../contracts/booking-no-double-book.md)
 
@@ -46,13 +42,11 @@ See template: [booking-no-double-book](../contracts/booking-no-double-book.md)
 
 **Hidden rule:** The spending check must aggregate across all campaigns in the same day, not within a single campaign.
 
-**Contract class that would have caught it:**
-```
-requires task.daily_budget != null
-ensures agent.spend_today <= task.daily_budget
-```
+**The condition worth writing down:** total spend today, across every campaign, is at most the daily budget.
 
-**Lesson:** Budgets have scopes. The contract makes the scope explicit.
+**What a contract alone would not fix:** All campaigns have to share one counter.
+
+**Lesson:** Budgets have scopes. Write the scope down.
 
 See template: [ai-agent-guardrails](../contracts/ai-agent-guardrails.md)
 
@@ -64,13 +58,11 @@ See template: [ai-agent-guardrails](../contracts/ai-agent-guardrails.md)
 
 **Hidden rule:** Stock cannot go below zero, regardless of how fast orders arrive.
 
-**Contract class that would have caught it:**
-```
-requires stock.quantity >= 0
-ensures stock.quantity >= 0  (after any order)
-```
+**The condition worth writing down:** reserved units never pass units on hand.
 
-**Lesson:** Invariants are not optimizations. They are the minimum you owe the system.
+**What a contract alone would not fix:** Checking and reserving have to be one step. A rule that everyone knew did not help here.
+
+**Lesson:** Knowing the rule is not the same as having one step that enforces it.
 
 See template: [inventory-and-stock](../contracts/inventory-and-stock.md)
 
@@ -82,11 +74,9 @@ See template: [inventory-and-stock](../contracts/inventory-and-stock.md)
 
 **Hidden rule:** Authorization must verify the session's current expiry, not the cached copy.
 
-**Contract class that would have caught it:**
-```
-requires session.expires_at > now
-ensures action.authorized == (session.expires_at > now)
-```
+**The condition worth writing down:** an accepted session has an expiry later than the clock value we were given, and is not revoked.
+
+**What a contract alone would not fix:** The session has to be read from the main store, not from an old copy.
 
 **Lesson:** Expiry is a time-bound property. Any cached copy is already a potential violation.
 
