@@ -5,7 +5,7 @@ status: illustrative
 keywords: [rattle, contracts, orders, fulfillment, shipping]
 ---
 # Orders and Fulfillment
-> Status: **Illustrative** — contract sketch for learning/spec work, not compiled or verified in Rattle. See [honest limits](../start-here/honest-limits.md).
+> Status: **Illustrative.** A sketch for learning and spec work. Not proved. See [honest limits](../start-here/honest-limits.md).
 
 ## The promise (PM brief)
 
@@ -21,25 +21,39 @@ The promise is simple. An order only moves forward through states that make sens
 4. Shipped quantity per item never exceeds ordered quantity.
 5. A refund is issued for any paid item that will never ship.
 
-## Contract sketch — illustrative pseudocode in Rattle style
+## Contract sketch
 
-```rust
-requires {
-    order.state == Paid,
-    order.items.all(|item| item.reserved_quantity >= item.ordered_quantity),
+> **Sketch only.** There is no function body here, so nothing is proved. The notation follows the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). `×` means "and", `⊎` means "or", `→` means "implies", `≡` means "equals", `≢` means "is not equal to" and `⊥` means "impossible".
+
+```rattle
+#[derive(Drop)]
+pub struct Line {
+    ordered: u32,
+    shipped: u32,
+    ghost within: { shipped ≤ ordered },
 }
-ensures {
-    result.state == Shipped || result.state == PartiallyShipped,
-    result.shipped_quantity <= order.ordered_quantity,
-    cancelled_orders_never_ship(),
+
+pub fn ship(line: &mut Line, quantity: u32, is_cancelled: bool) -> bool
+    ensures shipped { result ≡ true → (is_cancelled ≡ false × line.new.shipped ≡ line.old.shipped + quantity) }
+    ensures refused { result ≡ false → ((is_cancelled ≡ true ⊎ line.old.ordered < line.old.shipped + quantity) × line.new.shipped ≡ line.old.shipped) }
+    ensures same_order { line.new.ordered ≡ line.old.ordered }
+{
+    // body not written
 }
 ```
 
-## What this proves, in plain English
+## What the real rule needs
 
-The warehouse cannot ship what was cancelled, cannot ship more than was ordered, and cannot call an order delivered while items are still sitting on a shelf. State changes stop being free text updates and become rules.
+- **Stored state:** the ordered and shipped quantity for each line, and the order's state.
+- **Atomic step:** check for a cancellation and record the shipment together. A picking list printed before the cancellation is outside the program.
 
-## Failure story
+## What this sketch aims at, and what it does not
+
+**If someone wrote the body and proved it, this code would promise:** a shipment that says yes was not for a cancelled order and adds exactly that quantity, one that says no was cancelled or asked for more than was left, and shipped units never pass ordered units through this code.
+
+**It would still not promise:** that a parcel left the building, that an order is marked delivered only when every line has shipped, or that a refund follows. Each of those is a rule of its own.
+
+## Failure story (made up, not a real company)
 
 A flash sale oversells a product. Orders keep flowing to fulfillment with no stock behind them. Half the customers get a delivery email for a parcel that does not exist, and support spends a week apologising for a state machine nobody specified.
 
