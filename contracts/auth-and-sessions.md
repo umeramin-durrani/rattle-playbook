@@ -5,15 +5,15 @@ status: illustrative
 keywords: [rattle, contracts, auth, sessions, tokens]
 ---
 # Auth and Sessions
-> Status: **Illustrative** — contract sketch for learning/spec work, not compiled or verified in Rattle. See [honest limits](../start-here/honest-limits.md).
+> Status: **Illustrative.** A sketch for learning and spec work. Not proved. See [honest limits](../start-here/honest-limits.md).
 
-## The promise (PM brief) — scenario, hidden failure
+## The promise (PM brief)
 
 A user logs out. Ten minutes later, their session token still opens the dashboard. A revoked refresh token is used to get a new access token. The password reset link works twice.
 
 Hidden failure: auth checks that live in application logic instead of enforced contracts. Each endpoint team writes their own expiry check. One team forgets. Revocation isn't propagated. Tokens outlive their intended scope.
 
-## Acceptance criteria — numbered testable rules
+## Acceptance criteria
 
 1. A session token past its expiry time is rejected everywhere, unconditionally.
 2. Calling logout invalidates the session immediately — subsequent requests with that token fail.
@@ -21,36 +21,47 @@ Hidden failure: auth checks that live in application logic instead of enforced c
 4. Account lockout after N failed attempts blocks authentication even with a correct password.
 5. Token revocation propagates to all active sessions before the next request is accepted.
 
-## Contract sketch — illustrative pseudocode in Rattle style
+## Contract sketch
 
-```rust
-// File: auth/session.rt
-requires
-    token.is_well_formed(),
-    token.expires > token.issued  // logical minimum
-ensures
-    result == SessionStatus.Active implies token.expires > now,
-    result == SessionStatus.Revoked implies !token.is_valid(),
+> **Sketch only.** There is no function body here, so nothing is proved. The notation follows the [official guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). `×` means "and", `⊎` means "or", `→` means "implies", `≡` means "equals", `≢` means "is not equal to" and `⊥` means "impossible".
+
+```rattle
+#[derive(Drop)]
+pub struct Session {
+    user: u32,
+    expires_at: u64,
+    is_revoked: bool,
+}
+
+pub fn accept(session: &Session, clock: u64) -> bool
+    ensures accepted { result ≡ true → (clock < session.now.expires_at × session.now.is_revoked ≡ false) }
+    ensures refused { result ≡ false → (session.now.expires_at ≤ clock ⊎ session.now.is_revoked ≡ true) }
+{
+    // body not written
+}
+
+pub fn log_out(session: &mut Session)
+    ensures revoked { session.new.is_revoked ≡ true }
+    ensures same_session { session.new.user ≡ session.old.user × session.new.expires_at ≡ session.old.expires_at }
+{
+    // body not written
+}
 ```
 
-```rust
-// File: auth/reset-token.rt
-requires
-    reset_token.is_unused()
-ensures
-    result.success implies !reset_token.is_valid(),  // consumed
-    !reset_token.is_valid() implies result.was_used,
-```
+## What the real rule needs
 
-**Notes:** The session contract ties the active/revoked result directly to the token's expiry and validity state. The reset-token contract enforces single-use by checking the token is invalid after any successful use — not just the success path.
+- **Stored state:** each session's expiry time and whether it was revoked, read from one place on every request.
+- **Atomic step:** setting the revoked mark has to be visible to every server before log out answers. A cache with its own timer breaks that.
 
-## What this proves
+## What this sketch aims at, and what it does not
 
-Session expiry is **every-case**. The prover shows that no token with `expires <= now` can return `Active`, regardless of endpoint, race condition, or clock skew assumption. Single-use for reset tokens is **every-case**: any second call with the same token must fail. Most systems test the happy path and one expiry case. This contract checks all.
+**If someone wrote the body and proved it, this code would promise:** a session that is accepted was not expired and not revoked at the clock value passed in, one that is turned away was expired or revoked, and logging out sets the revoked mark and nothing else.
 
-## Failure story
+**It would still not promise:** that the clock is right, that the session was read from the main store and not an old copy, or that every endpoint calls this function. Lockout needs its own counter, and reset links have [their own page](password-reset.md).
 
-**Illustrative scenario.** A banking app allowed password reset tokens to be reused because the "used" flag was set in a separate database transaction that didn't always commit before the next request hit a different server. Three customer accounts were compromised. The contract above would have required the prover to show that `is_unused()` implies `!is_valid()` after any successful use — across all server instances.
+## Failure story (made up, not a real company)
+
+A banking app allowed password reset tokens to be reused because the "used" flag was set in a separate database transaction that didn't always commit before the next request hit a different server. Three customer accounts were compromised. Marking the token used and changing the password had to be one step. They were two.
 
 ## Honest limits
 
@@ -62,5 +73,5 @@ Session expiry is **every-case**. The prover shows that no token with `expires <
 ## Related templates
 
 - [rate-limiting](rate-limiting.md) — brute-force attempts on the login endpoint
-- [permissions-and-roles] — what an authenticated session is allowed to do
+- [permissions-and-roles](permissions-and-roles.md) — what an authenticated session is allowed to do
 - [notifications](notifications.md) — alerting on suspicious auth patterns
