@@ -9,7 +9,7 @@ keywords: [rattle, contracts, index, templates]
 
 ## What this folder contains
 
-Product rules written as contract sketches. Each one starts from a story and ends with what the sketch would not promise. Templates are moving to the format below one by one, so a few may still show the old shape.
+Product rules written as contract sketches. Each one starts from a story and ends with what the sketch would not promise.
 
 ## Template library
 

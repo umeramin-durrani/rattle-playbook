@@ -1,24 +1,17 @@
 # Roadmap
 
-## v1.0 — Now
+## Now
 
-Twelve illustrative contracts covering the most common system invariants. Agent skills for spec-to-contract conversion. Honest-limits and FAQ pages. This is a snapshot of what the Rattle ecosystem looks like in its December 2026 research preview.
+Twenty one contract sketches, one agent skill, and guides that match the official documentation. Every template names the stored state and the atomic step its rule needs. None is proved.
 
-## v1.1 — Next
+## Next
 
-- Three-doors landing page refinement (start-here, for-pms, agent-skills)
-- Contract anatomy deep-dive with annotated seal visuals
-- Three to five new templates drawn from community feedback and GitHub discussions
-- FAQ expansion based on real questions from the repo issues
+Three small templates with a real body and a proof: pricing, refunds and stock. A template moves from Illustrative to Checked only when this repo holds the code, the proof, the exact compiler commit, the command and its output, and the compiler was built from Anthropic's source.
 
-No dates promised. This is a spare-time project. It ships when it is ready.
+## Later
 
-## v2 — Someday
+- New visuals that show the new sketch format
+- More small candidates, one at a time, each with its evidence
+- A longer FAQ from real questions in issues and discussions
 
-If Rattle matures past research preview:
-
-- Verified templates — recompile each contract against the real compiler and flip labels from Illustrative to Verified
-- Community showcase — annotated real-world projects that use Rattle successfully
-- Integration guide — how to add Rattle verification into an existing Bazel or Cargo build
-
-If Rattle does not mature, v2 may never come. The goal is accuracy, not volume.
+No dates promised. If Rattle stops here, the product questions in these pages are still worth asking.

@@ -2,7 +2,7 @@
 
 ## Anatomy of a contract-ready story
 
-Rattle contracts live in `specs/`. Every function, endpoint, or agent action has a companion `.rt` file with `requires` and `ensures` clauses written in AnTT — Anthropic's Temporal Tactics notation. A good user story gives you the inputs and expected outputs. The contract locks them in.
+In Rattle, a contract sits next to its function in a `.rt` file, as `requires` and `ensures` clauses written in AnTT, Rattle's proof assistant. The `specs/` folder holds the special words those clauses use. A good user story gives you the inputs, the state before and the state after.
 
 Break any story into three parts before touching Rattle:
 
@@ -10,7 +10,7 @@ Break any story into three parts before touching Rattle:
 - **State before** — what must already be true.
 - **State after** — what must be true when the call returns.
 
-If your story is missing any of these, stop. You cannot write a valid contract without them. A contract without `requires` is wishful thinking. A contract without `ensures` is decorative.
+If your story is missing any of these, stop. You will end up guessing. A function does not always need a `requires`. If it can check something itself and say no, that is often better.
 
 ## Example 1 — booking: no double-booking
 
@@ -20,13 +20,13 @@ If your story is missing any of these, stop. You cannot write a valid contract w
 
 | Story element | Contract clause |
 |---|---|
-| Room must exist | `requires exists(room, input.room_id)` |
-| Dates must be valid | `requires input.check_in < input.check_out` |
-| No overlap with existing stays | `requires not has_overlap(room, input)` |
-| Booking created on success | `ensures booking_exists(result)` |
-| Failure returns null | `ensures result == None or booking_exists(result)` |
+| Dates must be valid | `requires { wanted.start < wanted.end }` |
+| Yes means no overlap | `ensures { result ≡ true → specs.IsFree calendar.old wanted }` |
+| Yes means it is saved in the calendar | `ensures { result ≡ true → calendar.new ≡ calendar.old ++ [ wanted ] }` |
+| No means nothing changed | `ensures { result ≡ false → calendar.new ≡ calendar.old }` |
+| No is allowed only when there is an overlap | `ensures { result ≡ false → specs.IsFree calendar.old wanted → ⊥ }` |
 
-The first two are preconditions. The overlap check is the core invariant. The last two are postconditions — what Rattle verifies after execution.
+Only the dates are a precondition. The overlap is something the function finds out, so it belongs in the answer. `IsFree` is a word the author defines in `specs/`, and `⊥` means "impossible". Leave out the last row and code that refuses every guest would pass.
 
 See the full illustrative contract at `../contracts/booking-no-double-book.md`.
 
@@ -38,13 +38,12 @@ See the full illustrative contract at `../contracts/booking-no-double-book.md`.
 
 | Story element | Contract clause |
 |---|---|
-| Request has a budget ceiling | `requires input.amount <= MAX_SPEND` |
-| Vendor is approved | `requires is_allowed(input.vendor_id)` |
-| Ledger is updated atomically | `ensures ledger_balance decreases_by(result.amount)` |
-| Audit log written | `ensures log_entry(result.request_id)` |
-| Hard stop on violation | `ensures result.approved or raise(BudgetError)` |
+| Spend never passes the cap | `ghost within: { spent ≤ cap }` on the budget type |
+| Yes means the spend is recorded | `ensures { result ≡ true → budget.new.spent ≡ budget.old.spent + cost }` |
+| Yes means the vendor is approved | `ensures { result ≡ true → specs.IsListed vendor approved.now }` |
+| No means nothing was spent | `ensures { result ≡ false → budget.new.spent ≡ budget.old.spent }` |
 
-This gives you two safety layers. The `requires` clauses catch bad calls before they execute. The `ensures` clauses prove the system recovered correctly.
+These clauses cover one function. They help only if every purchase goes through it.
 
 See the full illustrative contract at `../contracts/ai-agent-guardrails.md`.
 
@@ -58,7 +57,7 @@ See the full illustrative contract at `../contracts/ai-agent-guardrails.md`.
 
 ## Red flags
 
-Watch for these words in stories — they signal contracts that cannot be written:
+Watch for these words in stories — they need a clearer sentence first:
 
 | Vague word | Problem | Fix |
 |---|---|---|
@@ -68,6 +67,6 @@ Watch for these words in stories — they signal contracts that cannot be writte
 | "robust" | Hand-wavy | Name the failure modes |
 | "appropriate" | Subjective | Define the criteria |
 
-If a story cannot be expressed in requires/ensures, it is not ready for Rattle. Write the contract first, then the implementation.
+Some good stories will never fit into `requires` and `ensures`, such as anything about how fast an email arrives. Give those a test or an alert.
 
-For a repeatable workflow, see `spec-to-contract.md` in this folder and the official agent skill at `../agent-skills/spec-to-contract/SKILL.md`.
+For a repeatable workflow, see [spec-to-contract.md](spec-to-contract.md) in this folder and this playbook's own skill at [spec-to-contract](../agent-skills/spec-to-contract/SKILL.md).

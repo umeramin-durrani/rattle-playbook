@@ -6,7 +6,7 @@ No. This playbook is written and maintained by Umer Amin Durrani independently. 
 
 **Are the templates verified?**
 
-No. Every template is labeled Illustrative. They have not been compiled against the Rattle compiler. They have no function body, so there is nothing to prove yet. The older sketches used a made up shape, with inputs listed inside `requires`. I am moving every template to the notation of the official guide. Rattle is a research preview, so that notation can change too.
+No. Every template is labeled Illustrative. They have not been compiled against the Rattle compiler. They have no function body, so there is nothing to prove yet. The first versions used a made up shape, with inputs listed inside `requires`. Every template now follows the notation of the official guide. Rattle is a research preview, so that notation can change too.
 
 **Can I use these in production?**
 

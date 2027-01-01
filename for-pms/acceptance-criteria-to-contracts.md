@@ -4,15 +4,15 @@ Turning Given/When/Then into requires/ensures, and learning to spot the vague wo
 
 ## The translation rule
 
-Every **Given** becomes a `requires`. Every **Then** becomes an `ensures`. **When** is the function body — you do not write a contract for the body, you verify it matches the Given and Then.
+A **Given** often becomes a `requires`, or a check that lets the function say no. A **Then** often becomes an `ensures`. **When** is the function body — the part that would have to be proved.
 
 ## Examples
 
 | Given | When | Then | Becomes |
 |---|---|---|---|
-| Account balance is $100 | refund $30 | Balance is $70 | `requires balance >= 30` / `ensures balance == balance_old - 30` |
-| Transaction is captured | process refund | Refund status is completed | `requires transaction.status == Captured` / `ensures refund.status == Completed` |
-| Customer is verified | send payout | Payout arrives within 2 days | `requires customer.verified == true` / `ensures payout.eta_hours <= 48` |
+| Account balance is $100 | refund $30 | Balance is $70 | `requires { 30 ≤ balance.old }` / `ensures { balance.new + 30 ≡ balance.old }` |
+| Transaction is captured | process refund | Refund status is completed | `requires { payment.now.status ≡ types.Captured }` / `ensures { result.status ≡ types.Completed }` |
+| Customer is verified | send payout | Payout arrives within 2 days | `requires { customer.now.is_verified ≡ true }` / no honest `ensures` |
 
 The third row shows a common trap: "arrives within 2 days" depends on external banking networks, not just your code. You cannot contract this truthfully. Split it: contract what your system controls (payout is initiated), flag the timing as an open question.
 
@@ -36,10 +36,10 @@ Acceptance criteria written informally contain words that sound safe but hide ga
 **After (contractable):**
 > Given the transaction is captured and the caller is the account owner, when a refund is initiated for an amount ≤ the original charge, the system ensures the refund amount is transferred to the customer's balance, the refund record is marked completed, and the caller's identity was verified via session token.
 
-The "before" version cannot be proven — no one knows what "properly" and "securely" mean. The "after" version can. Each clause maps to a `requires` or `ensures`.
+Nobody can check the first version, because nobody knows what "properly" and "securely" mean. The second one can be split into conditions, and into parts that belong to a database or an outside service.
 
 ## The habit to build
 
-When you review an acceptance criterion, ask: *"Could I write this as a contract without adding new information?"* If the answer is no, the criterion is vague. Fix the wording before you write the contract. Vague criteria produce vague contracts, and vague contracts produce bugs that tests miss — because the tests were testing the wrong thing too.
+When you review an acceptance criterion, ask: *"Could I write this as a contract without adding new information?"* If the answer is no, the criterion is vague. Fix the wording before you write the contract. Vague criteria produce vague contracts, and a vague contract can be proved and still miss the bug.
 
 ---

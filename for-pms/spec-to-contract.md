@@ -1,12 +1,12 @@
 # Spec to Contract
 
-A workflow for turning a product spec into machine-checked Rattle contracts.
+A workflow for turning a product spec into a contract sketch that engineers can argue with.
 
 ## The problem
 
 Your spec says "refunds must not exceed the original charge." Your engineers implement a refund function. Six months later, a bug lets a refund exceed the charge because a junior engineer added a partial-refund path that bypasses the original check. Tests caught some cases, not all. No one noticed until production.
 
-Rattle contracts prevent this. If the spec says "refund ≤ original charge," the contract says `requires refund_amount <= original_charge.amount`. The compiler proves every code path respects it. If someone adds a bypass, the build fails.
+In a proved Rattle program, the rule can live in the type: refunded money never passes captured money. Then any verified code that changes that value has to keep the rule, and a careless new path does not build. Code that goes around that type, or writes to the database directly, is still free to break it.
 
 ## The workflow
 
@@ -16,7 +16,7 @@ Rattle contracts prevent this. If the spec says "refund ≤ original charge," th
 
 **Step 3 — Acceptance criteria.** Your Given/When/Then scenarios become the raw material for contracts. Each "Then" clause is a candidate `ensures`. Each "Given" clause is a candidate `requires`. See [acceptance-criteria-to-contracts.md](./acceptance-criteria-to-contracts.md) for the translation.
 
-**Step 4 — Write requires/ensures.** Turn the acceptance criteria into AnTT. Start with the happy path. Add edge cases. Ask: what must the caller guarantee? What do we guarantee back?
+**Step 4 — Write requires/ensures.** Write the function's first line, with inputs and types. Then add conditions. Start with the happy path. Add edge cases. Ask: what must the caller guarantee? What do we guarantee back?
 
 **Step 5 — Open questions.** Not everything in a spec is contractable. External API behavior, hardware timing, and human-process steps cannot be proven. Flag these. They need runtime checks or operational controls, not contracts.
 
@@ -24,16 +24,17 @@ Rattle contracts prevent this. If the spec says "refund ≤ original charge," th
 
 Promise: "A refund cannot exceed the original transaction amount."
 
-Invariant: "The sum of all account balances is constant — refunds transfer, they do not create or destroy value."
+Invariant: "The running total of refunds is never more than the captured amount."
 
-Requires:
-- The original transaction exists and has status `captured`
-- The refund amount is positive and ≤ the original charge amount
+Inputs: a captured charge that the function may change, and an amount in whole cents.
 
 Ensures:
-- The refund amount is subtracted from the merchant's pending balance
-- The refund amount is added to the customer's available balance
-- A refund record is written with status `completed`
+- If the answer is yes, the running total grew by exactly that amount
+- If the answer is no, the running total did not change, and the amount was more than what was left
+
+Stored state: the running total for this charge.
+
+Atomic step: compare and save the new total together.
 
 Open questions:
 - What if the customer's account was closed? (external system — needs runtime check)
@@ -41,10 +42,11 @@ Open questions:
 
 ## Checklist before you write contracts
 
-- Does every acceptance criterion map to a `requires` or `ensures`?
-- Are preconditions things the caller can verify, or things only the function can verify? (The latter should be runtime checks, not contracts.)
+- Which criteria map to a `requires` or `ensures`, and which need a test, a database rule or monitoring?
+- Can the caller really make sure of each `requires`? If not, let the function check it and answer no.
 - Have you flagged anything that depends on external systems or hardware?
-- Are the contract names in `specs/` matching the Bazel target names?
+- Is every special word in a clause defined somewhere?
+- What has to be stored, and which two things have to happen together?
 
 ## Where to go next
 
