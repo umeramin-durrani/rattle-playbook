@@ -8,22 +8,19 @@ Brand colors:
 | Ink | `#252B25` |
 | Orange | `#DD5F2E` |
 
-## Images present
+## Images
 
-| File | Use | Dimensions |
+| File | Use | Size |
 |------|-----|------------|
-| `hero.png` | Repository header, social links | 2560 x 1280 |
-| `social-preview.png` | Link previews (Open Graph, Twitter) | 1280 x 640 |
-| `before-after.png` | Heading image for `examples/before-after.md` | 2400 x 1350 |
-| `launch-square.png` | Announcement posts, square format | 2160 x 2160 |
+| `hero.png` | Top of the README | 2560 x 1280 |
+| `social-preview.png` | Link previews | 1280 x 640 |
+| `three-doors.png` | README, choose your door | 2400 x 1200 |
+| `seal.png`, `seal-dark.png` | Playbook logo. It does not mean that anything was verified | 1024 x 1024 |
+| `before-after.png` | Retired. Shows an old contract that claimed too much | 2400 x 1350 |
+| `contract-anatomy.png` | Retired, same reason | 2400 x 1600 |
+| `launch-square.png` | Launch post from version 1.0.0, when there were 12 templates | 2160 x 2160 |
 
-## Coming next
-
-| File | Purpose | Status |
-|------|---------|--------|
-| `three-doors.png` | Hero alternative — choice metaphor | Live |
-| `contract-anatomy.png` | Diagram: requires / ensures / invariant | Live |
-| `seal.png` | Playbook verification badge | Live |
+Retired files stay here so that old links keep working.
 
 ## Alt-text guidance
 

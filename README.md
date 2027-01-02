@@ -14,9 +14,9 @@ This is my notebook from that question, open for anyone. It has 21 product rules
 >
 > This is my own project. Anthropic did not make it, check it or approve it.
 >
-> The 21 templates are sketches. **None of them is proved.** Read each one as the promise a real program would have to keep, not as a promise this page keeps for you. Please do not paste them into a product.
+> The 21 templates are sketches. **None of them is proved.** Three small [candidates](candidates/README.md) have a real body and a proof that an unofficial build accepted. I do not count them until a compiler built from Anthropic's source says the same. Read each template as the promise a real program would have to keep, not as a promise this page keeps for you. Please do not paste them into a product.
 >
-> I got this wrong at first. My early pages said a small sketch could rule out double charges. It could not, and a list maintainer told me so. I am rewriting every template, a few each day. The new ones say what the code would promise, what it would not, and what has to be stored to make the real rule true.
+> I got this wrong at first. My early pages said a small sketch could rule out double charges. It could not, and a list maintainer told me so. Every template now says what the code would promise, what it would not, and what has to be stored to make the real rule true.
 >
 > If you find a line that claims too much, [open an issue](https://github.com/umeramin-durrani/rattle-playbook/issues). I will fix it and say so in the [changelog](CHANGELOG.md).
 
@@ -63,7 +63,7 @@ The types sit in the first line. `requires` holds one condition, `ensures` holds
 
 ## The 21 templates
 
-Every template has the product story, the rules in plain words and a contract sketch. The middle column is the goal, not a result. I am moving them all to [one format](contracts/README.md#the-sketch-format) this week, so some still show an older shape.
+Every template has the product story, the rules in plain words and a contract sketch. The middle column is the goal, not a result. They all follow [one format](contracts/README.md#the-sketch-format), which ends with what the sketch would not promise.
 
 | Template | The rule it aims at | Status |
 |---------------|-----------|--------|
