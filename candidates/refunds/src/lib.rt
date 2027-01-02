@@ -1,0 +1,34 @@
+//! One captured charge and the running total of its refunds, in whole cents.
+
+#[derive(Drop)]
+#[total]
+pub struct Charge {
+    captured: u32,
+    refunded: u32,
+    ghost within: { refunded ≤ captured },
+}
+
+impl Charge {
+    /// A charge that was just captured. Nothing is refunded yet.
+    #[total]
+    pub fn new(captured: u32) -> Charge
+        ensures { result.captured ≡ captured × result.refunded ≡ 0 }
+    {
+        Charge { captured, refunded: 0 }
+    }
+
+    /// Refunds `amount` if enough is left. Answers false and changes nothing if not.
+    #[total]
+    pub fn refund(&mut self, amount: u32) -> bool
+        ensures accepted { result ≡ true → self.new.refunded ≡ self.old.refunded + amount }
+        ensures refused { result ≡ false → self.old.captured < self.old.refunded + amount × self.new.refunded ≡ self.old.refunded }
+        ensures same_charge { self.new.captured ≡ self.old.captured }
+    {
+        if amount <= self.captured - self.refunded {
+            self.refunded += amount;
+            true
+        } else {
+            false
+        }
+    }
+}

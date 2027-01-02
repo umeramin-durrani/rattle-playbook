@@ -1,0 +1,43 @@
+//! Stock for one product, held in memory by one owner.
+
+#[derive(Drop)]
+#[total]
+pub struct Stock {
+    on_hand: u32,
+    reserved: u32,
+    ghost within: { reserved ≤ on_hand },
+}
+
+impl Stock {
+    #[total]
+    pub fn new(on_hand: u32) -> Stock
+        ensures { result.on_hand ≡ on_hand × result.reserved ≡ 0 }
+    {
+        Stock { on_hand, reserved: 0 }
+    }
+
+    /// Holds `quantity` units if they are free. Answers false and changes nothing if not.
+    #[total]
+    pub fn reserve(&mut self, quantity: u32) -> bool
+        ensures accepted { result ≡ true → self.new.reserved ≡ self.old.reserved + quantity }
+        ensures refused { result ≡ false → self.old.on_hand < self.old.reserved + quantity × self.new.reserved ≡ self.old.reserved }
+        ensures same_stock { self.new.on_hand ≡ self.old.on_hand }
+    {
+        if quantity <= self.on_hand - self.reserved {
+            self.reserved += quantity;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Gives back units that were held.
+    #[total]
+    pub fn release(&mut self, quantity: u32)
+        requires { quantity ≤ self.old.reserved }
+        ensures given_back { self.new.reserved + quantity ≡ self.old.reserved }
+        ensures same_stock { self.new.on_hand ≡ self.old.on_hand }
+    {
+        self.reserved -= quantity;
+    }
+}

@@ -55,6 +55,8 @@ impl Charge {
 
 **It would still not promise:** that a card is charged once. Nothing here talks to a card, and the payment provider is outside the program. It also says nothing about currency, two servers holding two copies of the same charge, or what the database does after a crash.
 
+There is a [candidate with a real body](../candidates/refunds/README.md). It is not counted as proved until a compiler built from the official source accepts it.
+
 ## Failure story (made up, not a real company)
 
 A SaaS company ran a Black Friday sale. Their payment processor had a 12-second timeout. Users retried. Thirty-seven duplicate charges hit on day one. Engineering spent three days reconciling. The root cause: idempotency keys existed in the application layer, but nothing checked that a retry with the same key returned the first result instead of charging again. That check needs a saved key, and the sketch above does not include one.

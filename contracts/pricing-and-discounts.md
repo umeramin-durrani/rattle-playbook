@@ -44,6 +44,8 @@ pub fn final_price(subtotal: u32, discount: u32) -> u32
 
 **It would still not promise:** that a coupon is used once, that stacking follows your policy, that tax is right, or that the payment step charges this number. Those need stored state or other code.
 
+There is a [candidate with a real body](../candidates/pricing/README.md). It is not counted as proved until a compiler built from the official source accepts it.
+
 ## Failure story (made up, not a real company)
 
 A meal kit service introduced a "friend referral" coupon worth 50 off. A user shared their referral code publicly. Over two days, 340 people used it. The coupon was supposed to be single-use per referrer, but the check was on the referrer account, not the coupon code itself. The referrer had no cap on how many friends could use their code. The company lost 17,000 in a weekend. The single-use rule was in the product brief, but nobody wrote down which record had to be marked used, and checked, to make it true.

@@ -64,6 +64,8 @@ impl Stock {
 
 **It would still not promise:** that two servers reading the same database row cannot oversell. Each would hold its own copy. It also says nothing about expired holds, returns or damaged stock.
 
+There is a [candidate with a real body](../candidates/stock/README.md). It is not counted as proved until a compiler built from the official source accepts it.
+
 ## Failure story (made up, not a real company)
 
 A sneaker resale platform ran a drop of 500 pairs. Their inventory system used a `SELECT ... FOR UPDATE` lock that worked correctly in staging with low concurrency. At drop time, 800 requests arrived in the same millisecond. The lock was released between read and write for some connections. Two hundred and thirty pairs oversold. They shipped 500 pairs and then had to send apology emails to 230 customers. The missing piece was not the rule "never sell below zero" — everyone knew that rule. It was that no single step both checked the count and recorded the reservation.
